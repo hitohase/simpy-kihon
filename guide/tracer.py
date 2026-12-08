@@ -2,7 +2,7 @@
 
   python tracer.py 04-many.py > 04-many.json
 
-記録するもの: 時計、その一歩で print された文字、各プロセスの状態、Resource・Store・Container の中身。
+記録するもの: 時計、そのステップで print された文字、各プロセスの状態、Resource・Store・Container の中身。
 """
 import contextlib, io, json, sys
 import simpy

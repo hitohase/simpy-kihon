@@ -65,12 +65,12 @@ def play(spec):
     steps = json.loads((OUT / f"{name}.trace.json").read_text(encoding="utf-8"))["steps"]
     if env:
         steps = [x for x in steps if x["env"] == int(env)]
-    return player_block({"steps": steps}, f"一歩ずつ再生（{name}.py）")
+    return player_block({"steps": steps}, f"ステップ再生（{name}.py）")
 
 
 def log_player(name):
     last = (OUT / f"{name}.txt").read_text(encoding="utf-8").strip().splitlines()[-1]
-    return player_block(json.loads(last), f"一歩ずつ再生（{name}.py）")
+    return player_block(json.loads(last), f"ステップ再生（{name}.py）")
 
 
 def code_block(name):

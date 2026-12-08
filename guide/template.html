@@ -261,7 +261,7 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
   [[out:01b-until]]
   <p>下の図は<b>ガントチャート</b>です。横棒で、いつ何をしていたかを表します。左から右へ時計が進みます。</p>
   [[fig:until]]
-  <p class="note"><b>再生で見る所:</b> 時計が 5 で止まった一歩でも、ロボットは「timeout（7 まで）」のままです。途中で止まっただけで、予定は残っています。</p>
+  <p class="note"><b>再生で見る所:</b> 時計が 5 で止まったステップでも、ロボットは「timeout（7 まで）」のままです。途中で止まっただけで、予定は残っています。</p>
   [[play:01b-until]]
   <details class="quiz"><summary><span class="qtag">確かめ 1</span>01-clock.py の <code>timeout(30)</code> を <code>timeout(3000)</code> にすると、本当にかかる時間はどうなる？</summary>
     <div class="ans">変わらず 1 秒未満です。出来事は 0 と 3000 の 2 つだけなので、飛ぶ距離が長くなっても計算の量は同じです（quiz-check.py で確かめた出力: <code>時計 3000  1 秒未満: True</code>）。</div></details>
@@ -272,23 +272,23 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
 <!-- ================================================================ 2 -->
 <section class="ch" id="ch2">
   <h2><span class="no">2 章</span>動きを記録して描く</h2>
-  <div class="idea"><b>この章の考え方:</b> 出来事が起きるたびに <b>[時刻, 誰が, 何をした]</b> をリストにためておけば、あとで<b>一歩ずつ再生</b>して見られる。</div>
+  <div class="idea"><b>この章の考え方:</b> 出来事が起きるたびに <b>[時刻, 誰が, 何をした]</b> をリストにためておけば、あとで<b>ステップ再生</b>して見られる。</div>
   <p>シミュレーションは一瞬で終わるので、途中の様子は目に見えません。そこで、出来事のたびに記録を 1 行足しておきます。このような記録を<b>ログ</b>と呼びます。</p>
   <p>下の <code>rec()</code> は、今の時刻 <code>env.now</code> と「誰が・何をした」を <code>log</code> に足すだけの小さな関数です。最後の行の <code>json.dumps</code> は、リストを貼り付けやすい文字（JSON）に直します。</p>
   [[code:02-record]]
   [[out:02-record]]
-  <p>最後の 1 行が記録そのものです。これを再生したのが下の画面です。<b>一歩進む</b>を押すたびに、時計が次の出来事の時刻へ飛び、その時に起きたことが出ます。<b>再生</b>を押すと、自動で一歩ずつ進みます（もう一度押すと止まります）。</p>
-  <p class="note"><b>再生で見る所:</b> 一歩ごとに、時計が 0 → 3 → 7 と飛ぶ所。</p>
+  <p>最後の 1 行が記録そのものです。これを再生したのが下の画面です。<b>次のステップ</b>を押すたびに、時計が次の出来事の時刻へ飛び、その時に起きたことが出ます。<b>再生</b>を押すと、自動で 1 ステップずつ進みます（もう一度押すと止まります）。</p>
+  <p class="note"><b>再生で見る所:</b> ステップごとに、時計が 0 → 3 → 7 と飛ぶ所。</p>
   [[log:02-record]]
   <h3>このあとの章の再生画面</h3>
   <p>ここには、まだ説明していない言葉（プロセス・Resource・Store・Container）が出てきます。<b>今は分からなくて大丈夫です</b>。3 章から順に説明します。</p>
-  <p>3 章からの例にも、同じ再生画面を付けました。こちらは <code>tracer.py</code> という道具で記録しています。例のコードは変えずにそのまま動かし、環境が出来事を 1 つ処理するたび（これを<b>一歩</b>と呼びます）に、次のものを記録します。</p>
+  <p>3 章からの例にも、同じ再生画面を付けました。こちらは <code>tracer.py</code> という道具で記録しています。例のコードは変えずにそのまま動かし、環境が出来事を 1 つ処理するたび（これを<b>ステップ</b>と呼びます）に、次のものを記録します。</p>
   <ul>
-    <li>時計の時刻と、その一歩で print された文字</li>
+    <li>時計の時刻と、そのステップで print された文字</li>
     <li>各プロセスの状態（timeout で動いている＝<span class="chip busy">濃い色</span>、何かを待っている＝<span class="chip wait">点線</span>）</li>
     <li>Resource の使用中と列、Store の中身、Container の量</li>
   </ul>
-  <p>同じ時刻のまま一歩進むこともあります。同じ時刻に出来事がいくつもあると、1 つずつ順に処理するからです。</p>
+  <p>同じ時刻のまま次のステップへ進むこともあります。同じ時刻に出来事がいくつもあると、1 つずつ順に処理するからです。</p>
   <h3>自分の記録を再生する</h3>
   <p>自分で書いた例に <code>rec()</code> を入れて動かし、出てきた最後の 1 行を下に貼って「再生」を押すと、同じ画面で見られます。<code>python tracer.py 自分の例.py</code> の出力（もっと細かい記録）も貼れます。記録はこのページの中だけで使い、どこにも送りません。</p>
   <div class="mine">
@@ -328,7 +328,7 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
   <p>ただし、環境にジェネレーターを預けないと何も起きません。預けるのが <code>env.process(g)</code> です。預けたものを<b>プロセス</b>と呼びます。</p>
   [[code:03b-simpy-yield]]
   [[out:03b-simpy-yield]]
-  <p class="note"><b>再生で見る所:</b> 「まだ始まっていない」が「timeout（3 まで）」に変わる一歩。ここで初めて「出発」が出ます。</p>
+  <p class="note"><b>再生で見る所:</b> 「まだ始まっていない」が「timeout（3 まで）」に変わるステップ。ここで初めて「出発」が出ます。</p>
   [[play:03b-simpy-yield]]
   <p><code>robot(env)</code> と書いただけでは「出発」も出ていません。中身はまだ 1 行も動いていないからです。</p>
   <details class="quiz"><summary><span class="qtag">確かめ 1</span><code>yield</code> が 3 つあるジェネレーターに <code>next</code> を呼ぶと、何回目で <code>StopIteration</code> が出る？</summary>
@@ -345,7 +345,7 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
   [[code:04-many]]
   [[out:04-many]]
   [[fig:many]]
-  <p class="note"><b>再生で見る所:</b> 時刻 3 の一歩で、ロボA の「戻った」と「出発」が一度に出て、「timeout（3 まで）」が「timeout（6 まで）」に変わる所。</p>
+  <p class="note"><b>再生で見る所:</b> 時刻 3 のステップで、ロボA の「戻った」と「出発」が一度に出て、「timeout（3 まで）」が「timeout（6 まで）」に変わる所。</p>
   [[play:04-many]]
   <p>2 台が「同時に」動いて見えますが、本当は 1 件ずつ順に処理しています。時刻 3 には A の出来事が、時刻 5 には B の出来事が来るので、出力はその順に並びます。同じ時刻に予定が重なったときは、<b>予定表に先に入ったほう</b>から処理します。乱数を使わない限り、何度動かしても同じ結果になります。</p>
   <details class="quiz"><summary><span class="qtag">確かめ</span>ロボB の往復も 3 分にすると、時刻 3 の 4 行（A 戻った・A 出発・B 戻った・B 出発）はどの順に出る？</summary>
@@ -365,7 +365,7 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
   [[code:05-event]]
   [[out:05-event]]
   [[fig:event]]
-  <p class="note"><b>再生で見る所:</b> 時刻 7 で厨房が「おわり」になった<b>次の</b>一歩に、ロボットの点線の「event を待つ」が外れる所。時計は 7 のままです。一歩遅れるのは、<code>succeed()</code> は「起きた」という予定を予定表に入れるだけで、待っているロボットが動くのは、環境がその予定を処理する次の一歩だからです。</p>
+  <p class="note"><b>再生で見る所:</b> 時刻 7 で厨房が「おわり」になった<b>次の</b>ステップに、ロボットの点線の「event を待つ」が外れる所。時計は 7 のままです。1 ステップ遅れるのは、<code>succeed()</code> は「起きた」という予定を予定表に入れるだけで、待っているロボットが動くのは、環境がその予定を処理する次のステップだからです。</p>
   [[play:05-event]]
   <p>実は <code>timeout</code> も event の一種で、「時間がたったら自動で起きる event」です。event は<b>一度しか起きません</b>。もう一度合図したいときは、新しい event を作ります（11 章の charge-sim がまさにこうしています）。</p>
   <details class="quiz"><summary><span class="qtag">確かめ</span>同じ event に <code>succeed()</code> を 2 回呼ぶと？</summary>
@@ -380,7 +380,7 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
   [[code:06-anyof]]
   [[out:06-anyof]]
   [[fig:anyof]]
-  <p class="note"><b>再生で見る所:</b> 時刻 12 でロボットが動き出す所と、最後の一歩で時計が 30 へ進んでも何も起きない所。</p>
+  <p class="note"><b>再生で見る所:</b> 時刻 12 でロボットが動き出す所と、最後のステップで時計が 30 へ進んでも何も起きない所。</p>
   [[play:06-anyof]]
   <p>遅いほう（30 分の timeout）は取り消されずに残りますが、もう誰も待っていないので何も起きません。</p>
   <p>「早いほう」ではなく<b>全部がそろう</b>のを待つときは <code>env.all_of</code> を使います。</p>
@@ -473,7 +473,7 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
   <p><code>order</code> は <code>one_day</code> の<b>中</b>で作っています。Python ではこう書けて、中の関数は、その日の <code>res</code>（ロボット）と <code>waits</code>（待ち時間のリスト）をそのまま使えます。</p>
   [[code:10-random]]
   [[out:10-random]]
-  <h3>1 日分を一歩ずつ見る（ロボット 1 台）</h3>
+  <h3>1 日分を 1 ステップずつ見る（ロボット 1 台）</h3>
   <p>下の再生に出るのは、<b>ロボット 1 台・seed 1 の 1 日だけ</b>です（例は全部で 11 回動かしていて、その最初の 1 回です）。2 台のときは、この再生には出ません。</p>
   <ul>
     <li>再生の図で縦に並ぶ行は、1 行が<b>注文 1 件</b>です（ロボットではありません）。この日は 17 件なので 17 行あります。</li>
@@ -605,7 +605,7 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
   <p>コードの中の <code>api.apply_overrides</code> は、元の条件の写しを作り、指定した項目（台数・充電器・ルール）だけを上書きする関数です。<code>model.simulate</code> は値を 2 つ返します（その日の結果の数字と、出来事の記録）。<code>m, _ =</code> の <code>_</code> は「2 つ目は使わない」という Python の書き方です。</p>
   [[code:11-charge-sim]]
   [[out:11-charge-sim]]
-  <p class="note">この例には一歩ずつの再生画面を付けていません。1 日に出来事が何千もあり、一歩ずつでは追いきれないからです。かわりに 12 章で、1 時間分を 3D で再生します。</p>
+  <p class="note">この例には 1 ステップずつの再生画面を付けていません。1 日に出来事が何千もあり、1 ステップずつでは追いきれないからです。かわりに 12 章で、1 時間分を 3D で再生します。</p>
   <h4>20 日分で判定する</h4>
   <p>同じ案でも、日によって注文の数（206〜218 件）も待ち時間の P90 も変わります。charge-sim はこれを 20 日分まわして判定します。ここでは「9 割」の考えを 2 回使います。</p>
   <ol>
@@ -673,8 +673,8 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
   <h3>時刻を 3D の動きにする</h3>
   <p>記録にあるのは「出発した時刻」と「着いた時刻」だけです。その間をどう描くかは 2 通りあります。</p>
   <figure class="fig"><div class="fig-t">動きの描き方を比べる図（12-export.py）</div><div class="scroll">
-    <svg viewBox="0 0 640 250" role="img" aria-label="一歩ずつとなめらかの違い。一歩ずつは出来事の時刻で位置が飛び、なめらかは出発から到着まで直線で動く">
-      <text class="ttl" x="20" y="24">一歩ずつ</text>
+    <svg viewBox="0 0 640 250" role="img" aria-label="1 ステップずつとなめらかの違い。1 ステップずつは出来事の時刻で位置が飛び、なめらかは出発から到着まで直線で動く">
+      <text class="ttl" x="20" y="24">1 ステップずつ</text>
       <line class="axis" x1="120" x2="610" y1="95" y2="95"/>
       <line class="axis" x1="120" x2="120" y1="35" y2="95"/>
       <path class="arrow" d="M120,85 H520"/><path class="arrow" d="M520,45 H610"/>
@@ -692,10 +692,10 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
       <text class="small muted" x="120" y="238" text-anchor="middle">t=0 出発</text>
       <text class="small muted" x="520" y="238" text-anchor="middle">t=90 到着</text>
     </svg></div>
-    <figcaption>横が時刻、縦が場所。一歩ずつは記録の瞬間だけを見せる。なめらかは記録の間を補う。</figcaption>
+    <figcaption>横が時刻、縦が場所。1 ステップずつは記録の瞬間だけを見せる。なめらかは記録の間を補う。</figcaption>
   </figure>
   <ul>
-    <li><b>一歩ずつ</b>: 記録にある瞬間だけを描きます。記録のとおりで、うそがありません。そのかわり、ロボットは瞬間移動に見えます。</li>
+    <li><b>1 ステップずつ</b>: 記録にある瞬間だけを描きます。記録のとおりで、うそがありません。そのかわり、ロボットは瞬間移動に見えます。</li>
     <li><b>なめらか</b>（補間）: 出発から到着までを、道の点をつないで一定の速さで動かします。charge-sim のロボットは一定の速さ（1.2 m/s）で動くと計算しているので、この補い方なら SimPy の計算とずれません。補ってよいのは「記録の決まりから必ずそうなる」ところだけです。</li>
   </ul>
 
@@ -792,7 +792,7 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
 - 移動の間は、path に沿って t〜until を一定の速さで補間する。それ以外は前の出来事の状態のまま。
 - 「時刻 → 位置と状態」を計算する関数を、描画と分けて書く（あとで確かめるため）。
 - 記録の x, y は three.js の x, z にする（three.js は上が y）。
-- 操作: 再生／一時停止、次の出来事へ、時刻のつまみ、なめらか／一歩ずつの切り替え。今の時刻を表示。
+- 操作: 再生／一時停止、次の出来事へ、時刻のつまみ、なめらか／1 ステップずつの切り替え。今の時刻を表示。
 - スマホの幅で崩れない。止まっているときは描き直さない。WebGL が使えないときは文で知らせる。
 - three.js は cdnjs から版を固定して読む（〈r128〉）。
 
@@ -854,7 +854,7 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
     <dt>yield from</dt><dd>別のジェネレーターを、自分の中で最後まで進める書き方。手順を関数に分けるのに使う。</dd>
     <dt>ログ（記録）</dt><dd>出来事が起きるたびに [時刻, 誰が, 何をした] をためたもの。あとで再生して見られる。</dd>
     <dt>JSON</dt><dd>リストなどのデータを、貼り付けやすい文字の形にしたもの。<code>json.dumps</code> で作る。</dd>
-    <dt>一歩（step）</dt><dd>環境が予定表から出来事を 1 つ取り出して処理すること。このページの再生画面は一歩ずつ進む。</dd>
+    <dt>ステップ（step）</dt><dd>環境が予定表から出来事を 1 つ取り出して処理すること。このページの再生画面は 1 ステップずつ進む。</dd>
     <dt>three.js</dt><dd>ブラウザーで 3D を描く JavaScript の道具。</dd>
     <dt>補間</dt><dd>記録と記録の間を、決まりに従って埋めること。この本では、移動の間を道に沿って一定の速さで動かす。</dd>
     <dt>LLM</dt><dd>文章やコードを書く AI（Claude など）。コードを書く手伝いに使い、数は実行して出たものを使う。</dd>
@@ -941,7 +941,7 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
       <div class="p-ctl">
         <button type="button" data-a="first">最初から</button>
         <button type="button" data-a="back">◀ 戻る</button>
-        <button type="button" class="go" data-a="next">一歩進む ▶</button>
+        <button type="button" class="go" data-a="next">次のステップ ▶</button>
         <button type="button" class="p-play" data-a="play">再生</button>
         <span class="p-count" aria-live="polite"></span>
       </div>
@@ -953,7 +953,7 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
         <div class="p-box"><h4>プロセスの状態</h4><div class="p-procs"></div></div>
         <div class="p-box"><h4>待ち行列・置き場</h4><div class="p-res"></div></div>
       </div>
-      <div class="p-outh">ここまでの出力（行を押すと、その一歩に飛ぶ）</div>
+      <div class="p-outh">ここまでの出力（行を押すと、そのステップに飛ぶ）</div>
       <div class="p-out" role="group" aria-label="ここまでの出力"></div>`;
     const $ = sel => host.querySelector(sel);
     const range = $("input");
@@ -1015,7 +1015,7 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
     }
 
     function changes() {
-      if (cur === 0) return "<span class='note'>始まる前。「一歩進む」で、環境が予定表から出来事を 1 つ処理します。</span>";
+      if (cur === 0) return "<span class='note'>始まる前。「次のステップ」で、環境が予定表から出来事を 1 つ処理します。</span>";
       const a = steps[cur - 1], b = steps[cur], li = [];
       if (b.t !== a.t) li.push(`<span class="chg">時計 ${fmt(a.t)} → ${fmt(b.t)}</span>（次の出来事まで飛んだ）`);
       for (const n of changedNames(a, b)) {
@@ -1024,13 +1024,13 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
       }
       (b.res || []).forEach((r, i) => { if (JSON.stringify(r) !== JSON.stringify((a.res || [])[i])) li.push(`${esc(r.name)} の中身が変わった`); });
       if (!li.length) li.push("見えるところは変わらない（中の予定だけが動いた）");
-      return `この一歩で変わったこと<ul>${li.map(l => `<li>${l}</li>`).join("")}</ul>`;
+      return `このステップで変わったこと<ul>${li.map(l => `<li>${l}</li>`).join("")}</ul>`;
     }
 
     function render() {
       const s = steps[cur];
       range.value = cur;
-      $(".p-count").textContent = `一歩 ${cur} / ${steps.length - 1}・時計 ${fmt(s.t)}`;
+      $(".p-count").textContent = `ステップ ${cur} / ${steps.length - 1}・時計 ${fmt(s.t)}`;
       host.querySelector('[data-a="first"]').disabled = host.querySelector('[data-a="back"]').disabled = cur === 0;
       host.querySelector('[data-a="next"]').disabled = cur === steps.length - 1;
       $(".p-next").textContent = preview();
@@ -1045,12 +1045,12 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
       $(".p-res").innerHTML = (s.res && s.res.length) ? s.res.map((r, i) => resHtml(r, diff[i] ? diff[i].keys : [])).join("") : "<span class='note'>この例にはない</span>";
       const out = $(".p-out");
       out.innerHTML = steps.slice(0, cur + 1).flatMap((x, k) => x.text.split("\n").filter(l => l !== "")
-        .map(l => `<button type="button" class="p-line${k === cur ? " now" : ""}" data-k="${k}" title="一歩 ${k} に飛ぶ">${esc(l)}</button>`)).join("")
+        .map(l => `<button type="button" class="p-line${k === cur ? " now" : ""}" data-k="${k}" title="ステップ ${k} に飛ぶ">${esc(l)}</button>`)).join("")
         || "<span class='note'>（まだ何も出ていない）</span>";
       out.scrollTop = out.scrollHeight;
     }
 
-    // 再生: 一定の間隔で一歩ずつ進める。ほかの操作をしたら止める
+    // 再生: 一定の間隔で 1 ステップずつ進める。ほかの操作をしたら止める
     let timer = 0;
     function setPlaying(on) {
       clearInterval(timer);
@@ -1065,7 +1065,7 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
 
     host.addEventListener("click", e => {
       const line = e.target.closest("button[data-k]");
-      if (line) {  // ログの行: その行が出た一歩へ。描き直したあとも同じ行に焦点を残す
+      if (line) {  // ログの行: その行が出たステップへ。描き直したあとも同じ行に焦点を残す
         setPlaying(false);
         const same = [...host.querySelectorAll(`button[data-k="${line.dataset.k}"]`)].indexOf(line);
         cur = +line.dataset.k;
@@ -1102,7 +1102,7 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
     try {
       const data = JSON.parse(document.getElementById("mine-in").value);
       out.innerHTML = "<div class='player'></div>";
-      mount(out.firstChild, data, "一歩ずつ再生（貼り付けた記録）");
+      mount(out.firstChild, data, "ステップ再生（貼り付けた記録）");
       msg.textContent = "";
     } catch (e) {
       out.innerHTML = "";
@@ -1145,7 +1145,7 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
         <button type="button" class="go" data-a="play">再生</button>
         <button type="button" data-a="prev" aria-label="前の出来事へ">◀ 前</button>
         <button type="button" data-a="next" aria-label="次の出来事へ">次 ▶</button>
-        <button type="button" data-a="mode" aria-pressed="false">一歩ずつ</button>
+        <button type="button" data-a="mode" aria-pressed="false">1 ステップずつ</button>
         <button type="button" data-a="speed">60 倍</button>
         <button type="button" data-a="view">真上から</button>
       </div>

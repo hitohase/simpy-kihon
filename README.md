@@ -55,7 +55,7 @@ guide/
   01-clock.py …         例（章の番号順）
   build.py              例を動かして out/ と guide.html を作る・確かめる
   template.html         教科書の本文（例のコードと出力は build.py が埋め込む）
-  tracer.py             一歩ずつ再生の記録を取る
+  tracer.py             ステップ再生の記録を取る
   quiz-check.py         確かめ問題の答えを動かして確かめる
   replay3d-core.js      3D 再生の「時刻 → 位置」の決まり（check3d.js と guide.html が使う）
   check3d.js            3D 再生の位置を node で確かめる
