@@ -1,0 +1,1364 @@
+<title>SimPy のきほん</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* 一段組みの教科書。章ごとに「考え方 → 図 → 例 → 出力 → 確かめ」。時計の帯（タイムライン）が主役。 */
+:root {
+  --bg: #f5f7f9; --surface: #ffffff; --fg: #1c2430; --muted: #5a6574; --line: #d3dae3;
+  --accent: #1c6a86; --on-accent: #ffffff; --accent2: #b8621f; --accent2-soft: #f6e6d8;
+  --wait: #7d8999; --wait-fill: #e7ecf1; --code-bg: #eef2f6; --bar1: #b8621f; --bar2: #1478a6; --out-bg: #e8f1ec; --out-fg: #1d3b2a;
+  --f-body: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  --f-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11161c; --surface: #18202a; --fg: #e2e8ef; --muted: #9ba7b5; --line: #2c3643;
+  --accent: #5cb2d2; --on-accent: #0b1218; --accent2: #e6a066; --accent2-soft: #3a2a1d;
+  --wait: #7f8c9c; --wait-fill: #1f2833; --code-bg: #1a222c; --bar1: #c4762f; --bar2: #2b93c0; --out-bg: #15241b; --out-fg: #cfe8d8; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11161c; --surface: #18202a; --fg: #e2e8ef; --muted: #9ba7b5; --line: #2c3643;
+  --accent: #5cb2d2; --on-accent: #0b1218; --accent2: #e6a066; --accent2-soft: #3a2a1d;
+  --wait: #7f8c9c; --wait-fill: #1f2833; --code-bg: #1a222c; --bar1: #c4762f; --bar2: #2b93c0; --out-bg: #15241b; --out-fg: #cfe8d8; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 16px; line-height: 1.85; }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 2.5rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-size: 2rem; line-height: 1.3; margin: 0 0 .5rem; text-wrap: balance; }
+h2 { font-size: 1.45rem; line-height: 1.4; margin: 0 0 .75rem; text-wrap: balance; display: flex; gap: .6rem; align-items: baseline; flex-wrap: wrap; }
+h2 .no { font-family: var(--f-code); font-size: .8rem; font-weight: 600; letter-spacing: .06em; color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 0 .45rem; }
+h3 { font-size: 1.05rem; margin: 1.6rem 0 .4rem; }
+h3.part { font-size: 1.2rem; margin: 2.4rem 0 .6rem; padding-top: 1rem; border-top: 2px solid var(--line); }
+section.ch > h4 { font-size: .98rem; margin: 1.3rem 0 .3rem; }
+p { margin: .6rem 0; }
+a { color: var(--accent); }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lead { color: var(--muted); }
+section.ch { border-top: 1px solid var(--line); padding-top: 2.2rem; margin-top: 2.6rem; }
+.idea { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: .8rem 1rem; margin: 1rem 0; }
+.idea b { color: var(--accent); }
+code, samp, kbd { font-family: var(--f-code); font-size: .88em; }
+p code, li code, td code, dd code { background: var(--code-bg); padding: .05em .3em; border-radius: 3px; }
+.code, .out { margin: .9rem 0 0; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); }
+.out { margin-top: .5rem; border-color: transparent; }
+.code-h { font-family: var(--f-code); font-size: .75rem; letter-spacing: .04em; color: var(--muted); padding: .35rem .8rem; background: var(--code-bg); border-bottom: 1px solid var(--line); }
+.out .code-h { background: var(--out-bg); color: var(--out-fg); border-bottom-color: transparent; opacity: .85; }
+.code pre, .out pre { margin: 0; padding: .7rem .9rem; overflow-x: auto; line-height: 1.6; font-size: .9rem; }
+.code pre { background: var(--code-bg); }
+.out pre { background: var(--out-bg); color: var(--out-fg); }
+.cm { color: var(--muted); }
+.fig { margin: 1.2rem 0; }
+.fig .scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: .5rem; }
+.fig svg { display: block; width: 100%; min-width: 520px; height: auto; font-family: var(--f-body); }
+.fig figcaption { font-size: .85rem; color: var(--muted); margin-top: .4rem; }
+.fig .fig-t, .player .p-cap, .r3d .r-title { font-size: .95rem; font-weight: 700; color: var(--fg); line-height: 1.5; margin-bottom: .4rem; }
+svg .lbl { font-size: 13px; fill: var(--fg); }
+svg .small { font-size: 12px; fill: var(--fg); }
+svg .muted { fill: var(--muted); }
+svg .split { stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 5 4; }
+svg .halo { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+svg .acc2 { fill: var(--accent2); font-weight: 700; }
+svg .lane { stroke: var(--line); stroke-width: 2; }
+svg .axis { stroke: var(--muted); stroke-width: 1; }
+svg .seg-busy { fill: var(--accent); }
+svg .seg-alt { fill: var(--accent2); }
+svg .seg-wait { fill: var(--wait-fill); stroke: var(--wait); stroke-dasharray: 4 3; }
+svg .in-busy, svg .in-alt { font-size: 12px; fill: var(--on-accent); font-weight: 700; }
+svg .in-wait { font-size: 12px; fill: var(--muted); }
+svg .pt { fill: var(--accent2); stroke: var(--surface); stroke-width: 2; }
+svg .bar1 { fill: var(--bar1); }
+svg .bar2 { fill: var(--bar2); }
+svg .arrow { stroke: var(--accent2); stroke-width: 2; fill: none; }
+svg .arrow-m { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+svg .arc { stroke: var(--accent2); stroke-width: 2; fill: none; stroke-dasharray: 6 4; }
+svg .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+svg .box-acc { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+svg .box-llm { fill: var(--surface); stroke: var(--accent2); stroke-width: 2; }
+svg .box-soft { fill: var(--code-bg); stroke: none; }
+svg .map-dock { fill: var(--accent2-soft); }
+svg .map-spot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+svg .map-charger { fill: var(--accent2); }
+svg .map-junction { fill: var(--muted); }
+svg .ttl { font-size: 14px; font-weight: 700; fill: var(--fg); }
+svg .mono { font-family: var(--f-code); font-size: 12px; fill: var(--accent); }
+svg marker path { fill: var(--accent2); }
+svg #am path { fill: var(--muted); }
+details.quiz { background: var(--accent2-soft); border-radius: 6px; padding: .7rem 1rem; margin: .8rem 0; }
+details.quiz summary { cursor: pointer; font-weight: 700; list-style-position: outside; }
+details.quiz summary::marker { color: var(--accent2); }
+details.quiz .ans { margin-top: .5rem; border-top: 1px dashed var(--accent2); padding-top: .5rem; }
+.qtag { display: inline-block; font-size: .75rem; letter-spacing: .06em; color: var(--accent2); margin-right: .4rem; font-weight: 700; }
+nav.toc ol { padding-left: 1.6rem; margin: .4rem 0; columns: 2; column-gap: 2rem; }
+@media (max-width: 560px) { nav.toc ol { columns: 1; } h1 { font-size: 1.6rem; } }
+.tbl { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+th, td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 700; font-size: .85rem; }
+td.num { font-variant-numeric: tabular-nums; }
+dl.gloss { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: .4rem 1.2rem; }
+dl.gloss dt { font-weight: 700; }
+dl.gloss dd { margin: 0; min-width: 0; }
+@media (max-width: 560px) { dl.gloss { grid-template-columns: 1fr; gap: 0; } dl.gloss dd { margin-bottom: .6rem; } }
+.note { font-size: .9rem; color: var(--muted); }
+/* 再生画面 */
+.player { margin: 1rem 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: .7rem; }
+.player .p-ctl { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.player button.p-play { min-width: 6.5em; }
+.player button, .mine button { font: inherit; font-size: .9rem; min-height: 44px; padding: 0 .9rem; border-radius: 6px; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); cursor: pointer; }
+.player button.go, .mine button { background: var(--accent); color: var(--on-accent); }
+.player button:disabled { opacity: .4; cursor: default; }
+.player button:focus-visible, .mine button:focus-visible, .player input:focus-visible, .mine textarea:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+.player .p-count { font-family: var(--f-code); font-size: .82rem; color: var(--muted); margin-left: auto; }
+.player input[type=range] { width: 100%; margin: .5rem 0 .2rem; accent-color: var(--accent); }
+.player .p-svg { overflow-x: auto; }
+.player .p-svg svg { display: block; font-family: var(--f-body); }
+.player .p-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .5rem; }
+@media (max-width: 560px) { .player .p-grid { grid-template-columns: 1fr; } }
+.player .p-box { min-width: 0; background: var(--bg); border-radius: 4px; padding: .45rem .6rem; font-size: .88rem; }
+.player .p-box h4 { margin: 0 0 .25rem; font-size: .78rem; color: var(--muted); font-weight: 700; letter-spacing: .04em; }
+.player .p-procs { max-height: 13rem; overflow-y: auto; }
+.player .p-row { display: flex; gap: .5rem; align-items: baseline; flex-wrap: wrap; padding: .1rem 0; }
+.player .p-row b { font-weight: 700; min-width: 4.5rem; }
+.chip { display: inline-block; font-size: .8rem; line-height: 1.5; padding: 0 .45rem; border-radius: 4px; border: 1px solid transparent; }
+.chip.busy { background: var(--accent); color: var(--on-accent); }
+.chip.wait { background: var(--wait-fill); color: var(--fg); border: 1px dashed var(--wait); }
+.chip.done, .chip.note { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+.chip.act { background: var(--accent2); color: var(--on-accent); }
+.chip.item { background: var(--accent2-soft); color: var(--fg); border: 1px solid var(--accent2); }
+.chip.free { background: transparent; color: var(--muted); border: 1px dashed var(--line); }
+.player .chg { color: var(--accent2); font-weight: 700; }
+.player .meter { height: 10px; background: var(--wait-fill); border-radius: 5px; overflow: hidden; margin-top: .2rem; }
+.player .meter i { display: block; height: 100%; background: var(--accent); }
+.player .p-out { margin: .5rem 0 0; background: var(--out-bg); color: var(--out-fg); border-radius: 4px; padding: .45rem .6rem; font-family: var(--f-code); font-size: .82rem; line-height: 1.6; max-height: 10rem; overflow: auto; white-space: pre-wrap; }
+.player .p-out button.p-line { display: block; width: 100%; min-height: 28px; padding: 0 .3rem; border: 0; border-radius: 3px; background: transparent; color: inherit; font: inherit; text-align: left; white-space: pre-wrap; cursor: pointer; }
+.player .p-out button.p-line.now { background: var(--accent2-soft); color: var(--fg); }
+.player .p-out button.p-line:hover { background: var(--accent); color: var(--on-accent); }
+.player .p-out button.p-line:focus-visible { outline-offset: -2px; }
+.player .p-outh { margin-top: .5rem; font-size: .78rem; color: var(--muted); }
+.player .p-outh + .p-out { margin-top: .1rem; }
+.player .p-next { margin-top: .4rem; font-size: .85rem; line-height: 1.55; min-height: 3.1em; color: var(--muted); }
+.player .p-row.hit { background: var(--accent2-soft); border-radius: 3px; }
+.player .p-mark { margin-left: auto; font-size: .68rem; color: var(--muted); padding-right: .2rem; }
+svg .p-band { fill: var(--accent2-soft); }
+.player .p-what { margin-top: .4rem; font-size: .88rem; }
+.player .p-what ul { margin: .1rem 0 0; padding-left: 1.2rem; }
+svg .p-dot { fill: var(--muted); }
+svg .p-dot.now { fill: var(--accent2); stroke: var(--surface); stroke-width: 2; }
+svg .p-clock { stroke: var(--accent2); stroke-width: 2; }
+svg .p-future { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 3; opacity: .7; }
+.mine { margin: 1rem 0; }
+.mine label { font-size: .85rem; color: var(--muted); font-weight: 700; }
+.mine textarea { width: 100%; box-sizing: border-box; font-family: var(--f-code); font-size: .85rem; background: var(--code-bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: .5rem; margin-top: .2rem; }
+.mine-row { display: flex; gap: .7rem; align-items: center; flex-wrap: wrap; margin-top: .4rem; }
+/* 3D 再生 */
+details.code-more { background: var(--surface); border: 1px solid var(--line); }
+details.code-more summary { font-weight: 400; color: var(--accent); }
+.code-h { display: flex; align-items: center; gap: .5rem; }
+.code-h .copy { margin-left: auto; font: inherit; font-size: .75rem; min-height: 32px; padding: 0 .7rem; border-radius: 4px; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); cursor: pointer; }
+.r3d { margin: 1rem 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: .7rem; }
+.r3d .r-cap { font-size: .8rem; color: var(--muted); margin-bottom: .4rem; }
+.r3d .r-view { position: relative; width: 100%; aspect-ratio: 3 / 2; max-height: 70vh; background: var(--bg); border-radius: 4px; overflow: hidden; }
+.r3d .r-view canvas { display: block; width: 100% !important; height: 100% !important; touch-action: pan-y; }
+.r3d .r-clock { position: absolute; left: .5rem; top: .4rem; font-family: var(--f-code); font-size: 1.1rem; font-weight: 600; color: var(--fg); background: color-mix(in srgb, var(--surface) 80%, transparent); padding: 0 .4rem; border-radius: 4px; pointer-events: none; }
+.r3d .r-msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 1rem; font-size: .9rem; color: var(--muted); }
+.r3d .r-msg[hidden] { display: none; }
+@media (max-width: 560px) { .r3d .r-view { aspect-ratio: 1 / 1; } }
+.r3d .r-ctl { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .5rem; }
+.r3d button { font: inherit; font-size: .9rem; min-height: 44px; padding: 0 .8rem; border-radius: 6px; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); cursor: pointer; }
+.r3d button.go { background: var(--accent); color: var(--on-accent); }
+.r3d button[aria-pressed="true"] { background: var(--accent2-soft); border-color: var(--accent2); color: var(--fg); }
+.r3d button:focus-visible, .r3d input:focus-visible, .code-h .copy:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+.r3d input[type=range] { width: 100%; margin: .5rem 0 .2rem; accent-color: var(--accent); }
+.r3d .r-grid { display: grid; grid-template-columns: 3fr 2fr; gap: .6rem; margin-top: .4rem; }
+@media (max-width: 560px) { .r3d .r-grid { grid-template-columns: 1fr; } }
+.r3d .p-box { min-width: 0; background: var(--bg); border-radius: 4px; padding: .45rem .6rem; font-size: .88rem; }
+.r3d .p-box h4 { margin: 0 0 .25rem; font-size: .78rem; color: var(--muted); font-weight: 700; letter-spacing: .04em; }
+.r3d .r-row { display: grid; grid-template-columns: 3.2rem 1fr 3.2rem; gap: .5rem; align-items: center; padding: .1rem 0; }
+.r3d .r-row b { display: flex; align-items: center; gap: .3rem; }
+.r3d .r-row .sw { width: .8rem; height: .8rem; border-radius: 50%; flex: none; }
+.r3d .r-row .soc { font-family: var(--f-code); font-size: .8rem; text-align: right; }
+.r3d .r-log { font-size: .82rem; line-height: 1.6; max-height: 9.5rem; overflow-y: auto; }
+.r3d .r-log div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.r3d .r-log span { font-family: var(--f-code); color: var(--muted); margin-right: .4rem; }
+.to-toc { position: fixed; right: .75rem; bottom: calc(.75rem + env(safe-area-inset-bottom, 0px)); z-index: 10; display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; font-size: .85rem; border-radius: 22px; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); text-decoration: none; box-shadow: 0 2px 8px rgb(0 0 0 / .18); }
+.to-toc[hidden] { display: none; }
+.to-toc:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+  </defs>
+</svg>
+
+<div class="wrap">
+<a class="to-toc" href="#toc" hidden>目次へ ↑</a>
+<header>
+  <h1>SimPy のきほん</h1>
+  <p class="lead">Python のシミュレーション用ライブラリ SimPy を、ゼロから順に学ぶためのページです。SimPy も、Python のジェネレーターも知らなくて大丈夫です。最後の章で、サンプルアプリ charge-sim（配膳ロボットの充電計画）が中で何をしているかを読み解きます。</p>
+  <p class="note">例はすべて Python 3.12・SimPy 4.1.2 で実際に動かし、その出力をそのまま載せています。題材のお店・ロボット・数値はすべて架空です。</p>
+</header>
+
+<nav class="toc" id="toc" aria-label="目次">
+  <h3>目次</h3>
+  <ol>
+    <li><a href="#ch1">時計が進む仕組み</a></li>
+    <li><a href="#ch2">動きを記録して描く</a></li>
+    <li><a href="#ch3">ジェネレーターと yield</a></li>
+    <li><a href="#ch4">プロセスが複数あるとき</a></li>
+    <li><a href="#ch5">待ち合わせ（event）</a></li>
+    <li><a href="#ch6">どちらか早いほう（any_of）</a></li>
+    <li><a href="#ch7">順番待ち（Resource）</a></li>
+    <li><a href="#ch8">物と量の置き場（Store・Container）</a></li>
+    <li><a href="#ch9">計測</a></li>
+    <li><a href="#ch10">ばらつきと繰り返し</a></li>
+    <li><a href="#ch11">charge-sim を読み解く</a></li>
+    <li><a href="#ch12">three.js で 3D にする</a></li>
+    <li><a href="#ch13">LLM でアニメーションを作る</a></li>
+    <li><a href="#gloss">用語集</a></li>
+  </ol>
+</nav>
+
+<section class="ch" id="ch0">
+  <h2>はじめに</h2>
+  <p><b>シミュレーション</b>は、本物を動かす代わりに、コンピューターの中で「もし〜だったら」を試すことです。たとえば「お店の配膳ロボットを 4 台にしたら、お客はどれくらい待つ？」を、ロボットを買う前に計算で確かめます。</p>
+  <p>SimPy は、その中でも<b>離散イベントシミュレーション</b>という種類を書くための道具です。「離散イベント」は、「出発した」「着いた」「料理ができた」のような<b>出来事（イベント）が、とびとびの時刻に起きる</b>という意味です。SimPy は出来事を時刻の順に 1 つずつ処理していきます。</p>
+  <h3>SimPy を選んだきっかけ</h3>
+  <p>私はもともと、FlexSim（商用のシミュレーションソフト）を検討していました。SimPy は OSS（中身が公開されているソフト）で無料です。できることが絞られているので、気軽に試せます。Python のコードで書くので、LLM（Claude などの AI）に書かせたり読ませたりしやすいのも理由です（<a href="#ch13">13 章</a>につながります）。</p>
+  <h3>準備</h3>
+  <p>動かすには、Python に simpy を入れます（<code>pip install simpy</code>）。各章の例は <code>python 01-clock.py</code> のように 1 本ずつ実行できます。</p>
+  <p class="note">「確かめ」の答えに出てくる <code>quiz-check.py</code> は、その答えを実際に動かして確かめるためのファイルです。読まなくても先に進めます。</p>
+</section>
+
+<!-- ================================================================ 1 -->
+<section class="ch" id="ch1">
+  <h2><span class="no">1 章</span>時計が進む仕組み</h2>
+  <div class="idea"><b>この章の考え方:</b> SimPy の時計は、本物の時間と関係なく、<b>次の出来事の時刻まで一気に飛ぶ</b>。</div>
+  <p>SimPy では、まず <code>simpy.Environment()</code> を作ります。これを<b>環境</b>と呼び、ふつう <code>env</code> という名前にします。環境は<b>時計</b>と<b>予定表</b>を持っています。今の時刻は <code>env.now</code> で読めます。始めは 0 です。</p>
+  <p><code>env.timeout(30)</code> は「30 たったら起こして」という予定を作ります。<code>env.run()</code> を呼ぶと、環境は予定表を見て、一番早い予定の時刻まで時計を進め、その予定を処理します。予定がなくなったら止まります。</p>
+  <p>時刻に単位はありません。30 を「分」と読むか「秒」と読むかは、書く人が決めます。この章では分と読みます。</p>
+  <p>下のコードに出てくる <code>yield</code> と <code>env.process</code> は、今は「<code>yield</code> は<b>ここで待つ</b>の印」「<code>env.process</code> は<b>このロボットを動かして</b>と環境に頼むこと」とだけ読めば大丈夫です。仕組みは 3 章で説明します。</p>
+  [[code:01-clock]]
+  [[out:01-clock]]
+  <p>30 分の配膳が一瞬で終わりました。途中の 1 分 1 分を計算しているのではなく、時刻 0 の次は、次の出来事がある時刻 30 へ飛んでいるからです。</p>
+  <figure class="fig"><div class="fig-t">時計が飛ぶ図（01-clock.py）</div><div class="scroll">
+    <svg viewBox="0 0 640 150" role="img" aria-label="時計が 0 から 30 へ飛ぶ図">
+      <line class="lane" x1="60" x2="610" y1="90" y2="90"/>
+      <path class="arc" d="M80,84 C200,10 490,10 600,84" marker-end="url(#ah)"/>
+      <text class="small acc2 halo" x="340" y="18" text-anchor="middle">途中は何も計算しない。次の出来事まで一気に進む</text>
+      <circle class="pt" cx="80" cy="90" r="6"/><circle class="pt" cx="600" cy="90" r="6"/>
+      <text class="small" x="80" y="114" text-anchor="middle">時刻 0 厨房を出発</text>
+      <text class="small" x="600" y="114" text-anchor="end">時刻 30 テーブルに着いた</text>
+      <text class="small muted" x="340" y="140" text-anchor="middle">本当にかかった時間: 1 秒未満</text>
+    </svg></div>
+    <figcaption>出来事があるのは 0 と 30 だけ。</figcaption>
+  </figure>
+  <h3>途中で止める: run(until=…)</h3>
+  <p><code>env.run(until=5)</code> は「時刻 5 になったら止まる」です。もう一度 <code>run()</code> すると、止まったところから続きます。</p>
+  [[code:01b-until]]
+  [[out:01b-until]]
+  <p>下の図は<b>ガントチャート</b>です。横棒で、いつ何をしていたかを表します。左から右へ時計が進みます。</p>
+  [[fig:until]]
+  <p class="note"><b>再生で見る所:</b> 時計が 5 で止まった一歩でも、ロボットは「timeout（7 まで）」のままです。途中で止まっただけで、予定は残っています。</p>
+  [[play:01b-until]]
+  <details class="quiz"><summary><span class="qtag">確かめ 1</span>01-clock.py の <code>timeout(30)</code> を <code>timeout(3000)</code> にすると、本当にかかる時間はどうなる？</summary>
+    <div class="ans">変わらず 1 秒未満です。出来事は 0 と 3000 の 2 つだけなので、飛ぶ距離が長くなっても計算の量は同じです（quiz-check.py で確かめた出力: <code>時計 3000  1 秒未満: True</code>）。</div></details>
+  <details class="quiz"><summary><span class="qtag">確かめ 2</span>01b-until.py を <code>run(until=3)</code> にすると、時刻 3 の「テーブルに着いた」はいつ表示される？</summary>
+    <div class="ans"><code>いったん止まった。時計は 3</code> の<b>あと</b>に表示されます。<code>run(until=3)</code> は<b>時刻 3 ちょうどの出来事を処理せずに</b>止まります。その出来事は予定表に残っているので、次の <code>env.run()</code> で <code>時刻 3: テーブルに着いた</code> が出ます（quiz-check.py で確かめました）。</div></details>
+</section>
+
+<!-- ================================================================ 2 -->
+<section class="ch" id="ch2">
+  <h2><span class="no">2 章</span>動きを記録して描く</h2>
+  <div class="idea"><b>この章の考え方:</b> 出来事が起きるたびに <b>[時刻, 誰が, 何をした]</b> をリストにためておけば、あとで<b>一歩ずつ再生</b>して見られる。</div>
+  <p>シミュレーションは一瞬で終わるので、途中の様子は目に見えません。そこで、出来事のたびに記録を 1 行足しておきます。このような記録を<b>ログ</b>と呼びます。</p>
+  <p>下の <code>rec()</code> は、今の時刻 <code>env.now</code> と「誰が・何をした」を <code>log</code> に足すだけの小さな関数です。最後の行の <code>json.dumps</code> は、リストを貼り付けやすい文字（JSON）に直します。</p>
+  [[code:02-record]]
+  [[out:02-record]]
+  <p>最後の 1 行が記録そのものです。これを再生したのが下の画面です。<b>一歩進む</b>を押すたびに、時計が次の出来事の時刻へ飛び、その時に起きたことが出ます。<b>再生</b>を押すと、自動で一歩ずつ進みます（もう一度押すと止まります）。</p>
+  <p class="note"><b>再生で見る所:</b> 一歩ごとに、時計が 0 → 3 → 7 と飛ぶ所。</p>
+  [[log:02-record]]
+  <h3>このあとの章の再生画面</h3>
+  <p>ここには、まだ説明していない言葉（プロセス・Resource・Store・Container）が出てきます。<b>今は分からなくて大丈夫です</b>。3 章から順に説明します。</p>
+  <p>3 章からの例にも、同じ再生画面を付けました。こちらは <code>tracer.py</code> という道具で記録しています。例のコードは変えずにそのまま動かし、環境が出来事を 1 つ処理するたび（これを<b>一歩</b>と呼びます）に、次のものを記録します。</p>
+  <ul>
+    <li>時計の時刻と、その一歩で print された文字</li>
+    <li>各プロセスの状態（timeout で動いている＝<span class="chip busy">濃い色</span>、何かを待っている＝<span class="chip wait">点線</span>）</li>
+    <li>Resource の使用中と列、Store の中身、Container の量</li>
+  </ul>
+  <p>同じ時刻のまま一歩進むこともあります。同じ時刻に出来事がいくつもあると、1 つずつ順に処理するからです。</p>
+  <h3>自分の記録を再生する</h3>
+  <p>自分で書いた例に <code>rec()</code> を入れて動かし、出てきた最後の 1 行を下に貼って「再生」を押すと、同じ画面で見られます。<code>python tracer.py 自分の例.py</code> の出力（もっと細かい記録）も貼れます。記録はこのページの中だけで使い、どこにも送りません。</p>
+  <div class="mine">
+    <label for="mine-in">記録（JSON）</label>
+    <textarea id="mine-in" rows="3" spellcheck="false">[[0, "ロボA", "出発"], [0, "ロボB", "出発"], [3, "ロボA", "戻った"], [5, "ロボB", "戻った"]]</textarea>
+    <div class="mine-row"><button type="button" id="mine-go">再生</button><span id="mine-msg" class="note" role="status"></span></div>
+    <div id="mine-out"></div>
+  </div>
+  <details class="quiz"><summary><span class="qtag">確かめ</span>02-record.py の <code>rec(env, "ロボット", "厨房を出発")</code> を、<code>yield env.timeout(3)</code> の<b>下</b>に動かすと、記録の時刻はどうなる？</summary>
+    <div class="ans"><code>3</code> になります。<code>rec()</code> は呼ばれたときの <code>env.now</code> を書くので、timeout で 3 待ったあとに呼ぶと 3 が入ります（quiz-check.py: <code>[3, "ロボット", "厨房を出発"]</code>）。記録は、出来事が起きた直後に書くのが大事です。</div></details>
+</section>
+
+<!-- ================================================================ 3 -->
+<section class="ch" id="ch3">
+  <h2><span class="no">3 章</span>ジェネレーターと yield</h2>
+  <div class="idea"><b>この章の考え方:</b> <code>yield</code> は「ここでいったん止まって、外に値を渡す」。SimPy のロボットは、<b>yield で止まり、環境に起こしてもらう</b>。</div>
+  <p>1 章の <code>robot</code> には <code>return</code> の代わりに <code>yield</code> がありました。これは SimPy ではなく、Python の仕組みです。まず SimPy 抜きで見ます。</p>
+  <p>関数の中に <code>yield</code> が 1 つでもあると、その関数は<b>ジェネレーター関数</b>になります。呼んでも中身は動かず、<b>ジェネレーター</b>（途中で止まれる関数のようなもの）が返ってきます。<code>next(g)</code> を呼ぶと、次の <code>yield</code> まで進んで、<code>yield</code> の右の値を渡して止まります。最後まで進むと <code>StopIteration</code>（もう続きがない、という知らせ）が出ます。</p>
+  [[code:03-generator]]
+  [[out:03-generator]]
+  <figure class="fig"><div class="fig-t">next と yield のやりとりの図（03-generator.py）</div><div class="scroll">
+    <svg viewBox="0 0 640 250" role="img" aria-label="next と yield のやりとり">
+      <rect class="box-soft" x="40" y="10" width="200" height="30" rx="4"/><text class="ttl" x="140" y="30" text-anchor="middle">呼ぶ側（next を呼ぶ）</text>
+      <rect class="box-soft" x="400" y="10" width="200" height="30" rx="4"/><text class="ttl" x="500" y="30" text-anchor="middle">ジェネレーター g</text>
+      <line class="lane" x1="140" x2="140" y1="40" y2="240"/><line class="lane" x1="500" x2="500" y1="40" y2="240"/>
+      <line class="arrow-m" x1="140" x2="494" y1="62" y2="62" marker-end="url(#am)"/><text class="small" x="320" y="56" text-anchor="middle">next(g)</text>
+      <line class="arrow" x1="500" x2="146" y1="92" y2="92" marker-end="url(#ah)"/><text class="small acc2" x="320" y="86" text-anchor="middle">yield "A"（ここで止まる）</text>
+      <line class="arrow-m" x1="140" x2="494" y1="128" y2="128" marker-end="url(#am)"/><text class="small" x="320" y="122" text-anchor="middle">next(g)（止まった所から続き）</text>
+      <line class="arrow" x1="500" x2="146" y1="158" y2="158" marker-end="url(#ah)"/><text class="small acc2" x="320" y="152" text-anchor="middle">yield "B"</text>
+      <line class="arrow-m" x1="140" x2="494" y1="194" y2="194" marker-end="url(#am)"/><text class="small" x="320" y="188" text-anchor="middle">next(g)</text>
+      <line class="arrow" x1="500" x2="146" y1="224" y2="224" marker-end="url(#ah)"/><text class="small acc2" x="320" y="218" text-anchor="middle">StopIteration（おしまい）</text>
+    </svg></div>
+    <figcaption>SimPy では「呼ぶ側」が環境（env）になる。</figcaption>
+  </figure>
+  <h3>SimPy での yield</h3>
+  <p>SimPy では、<code>next</code> を呼ぶ係は環境です。ロボットは <code>yield env.timeout(3)</code> で「3 たったら起こして」という予定を環境に渡して止まります。環境は時計を 3 まで進めてから、ロボットの続きを動かします。</p>
+  <p>ただし、環境にジェネレーターを預けないと何も起きません。預けるのが <code>env.process(g)</code> です。預けたものを<b>プロセス</b>と呼びます。</p>
+  [[code:03b-simpy-yield]]
+  [[out:03b-simpy-yield]]
+  <p class="note"><b>再生で見る所:</b> 「まだ始まっていない」が「timeout（3 まで）」に変わる一歩。ここで初めて「出発」が出ます。</p>
+  [[play:03b-simpy-yield]]
+  <p><code>robot(env)</code> と書いただけでは「出発」も出ていません。中身はまだ 1 行も動いていないからです。</p>
+  <details class="quiz"><summary><span class="qtag">確かめ 1</span><code>yield</code> が 3 つあるジェネレーターに <code>next</code> を呼ぶと、何回目で <code>StopIteration</code> が出る？</summary>
+    <div class="ans">4 回目です。1〜3 回目はそれぞれの <code>yield</code> で止まり、4 回目で最後まで進んで続きがなくなります（03-generator.py は yield 2 つで、3 回目に出ています）。</div></details>
+  <details class="quiz"><summary><span class="qtag">確かめ 2</span>SimPy で、関数の中の <code>yield</code> を書き忘れて <code>env.timeout(3)</code> とだけ書いたら？</summary>
+    <div class="ans"><code>env.timeout(3)</code> は予定を作るだけなので、待たずに次の行へ進みます。03b のように <code>yield</code> がそれ 1 つだけの関数だと、<b>エラーになります</b>。ジェネレーターでないふつうの関数になるので、時刻 0 のまま「出発」「到着」が出たあと、<code>env.process</code> が <code>ValueError: None is not a generator.</code> で止まります（quiz-check.py で確かめました）。関数にほかの <code>yield</code> があるとエラーは出ず、そこだけ待たないので気づきにくくなります。SimPy で待つときは、いつも <code>yield</code> を付けます。</div></details>
+</section>
+
+<!-- ================================================================ 3 -->
+<section class="ch" id="ch4">
+  <h2><span class="no">4 章</span>プロセスが複数あるとき</h2>
+  <div class="idea"><b>この章の考え方:</b> プロセスがいくつあっても、時計は 1 つ。環境は<b>予定表を時刻の順に 1 件ずつ</b>処理する。</div>
+  <p>ロボットを 2 台にします。同じ関数から 2 つのプロセスを作り、それぞれ <code>env.process</code> で預けます。</p>
+  [[code:04-many]]
+  [[out:04-many]]
+  [[fig:many]]
+  <p class="note"><b>再生で見る所:</b> 時刻 3 の一歩で、ロボA の「戻った」と「出発」が一度に出て、「timeout（3 まで）」が「timeout（6 まで）」に変わる所。</p>
+  [[play:04-many]]
+  <p>2 台が「同時に」動いて見えますが、本当は 1 件ずつ順に処理しています。時刻 3 には A の出来事が、時刻 5 には B の出来事が来るので、出力はその順に並びます。同じ時刻に予定が重なったときは、<b>予定表に先に入ったほう</b>から処理します。乱数を使わない限り、何度動かしても同じ結果になります。</p>
+  <details class="quiz"><summary><span class="qtag">確かめ</span>ロボB の往復も 3 分にすると、時刻 3 の 4 行（A 戻った・A 出発・B 戻った・B 出発）はどの順に出る？</summary>
+    <div class="ans">A 戻った → A 出発 → B 戻った → B 出発 です。A の予定が先に入っているので A が先に起き、A は次の <code>yield</code>（2 回目の出発の timeout）まで一気に進んでから止まります。そのあと B が起きます（quiz-check.py で確かめました）。</div></details>
+</section>
+
+<!-- ================================================================ 4 -->
+<section class="ch" id="ch5">
+  <h2><span class="no">5 章</span>待ち合わせ（event）</h2>
+  <div class="idea"><b>この章の考え方:</b> <b>event</b> は「まだ起きていない出来事」。待つ側は <code>yield</code> で止まり、別のプロセスが <code>succeed()</code> で起こす。</div>
+  <p>時間で待つ（timeout）のではなく、「料理ができたら」のように<b>誰かの合図</b>で動きたいときは、<code>env.event()</code> で event を作ります。</p>
+  <ul>
+    <li>待つ側: <code>yield ready</code> で止まる。</li>
+    <li>合図する側: <code>ready.succeed(値)</code> で「起きた」にする。</li>
+    <li>待つ側の <code>yield</code> の左に、その値が入る（<code>dish = yield ready</code>）。</li>
+  </ul>
+  [[code:05-event]]
+  [[out:05-event]]
+  [[fig:event]]
+  <p class="note"><b>再生で見る所:</b> 時刻 7 で厨房が「おわり」になった<b>次の</b>一歩に、ロボットの点線の「event を待つ」が外れる所。時計は 7 のままです。一歩遅れるのは、<code>succeed()</code> は「起きた」という予定を予定表に入れるだけで、待っているロボットが動くのは、環境がその予定を処理する次の一歩だからです。</p>
+  [[play:05-event]]
+  <p>実は <code>timeout</code> も event の一種で、「時間がたったら自動で起きる event」です。event は<b>一度しか起きません</b>。もう一度合図したいときは、新しい event を作ります（11 章の charge-sim がまさにこうしています）。</p>
+  <details class="quiz"><summary><span class="qtag">確かめ</span>同じ event に <code>succeed()</code> を 2 回呼ぶと？</summary>
+    <div class="ans">エラー（<code>RuntimeError</code>）になります。メッセージは「already been triggered（もう起きている）」でした（quiz-check.py）。</div></details>
+</section>
+
+<!-- ================================================================ 5 -->
+<section class="ch" id="ch6">
+  <h2><span class="no">6 章</span>どちらか早いほう（any_of）</h2>
+  <div class="idea"><b>この章の考え方:</b> <code>env.any_of([a, b])</code> は、<b>a と b のどちらか早いほう</b>が起きたら再開する。</div>
+  <p>「満タンになるまで充電する。でも、お客に呼ばれたら途中でやめる」のように、2 つの出来事のどちらかを待ちたいことがあります。<code>yield env.any_of([...])</code> の左には、起きた event が入った入れ物（辞書のようなもの）が返ります。中身のくわしい形は覚えなくて大丈夫です。<code>call in done</code> が「<code>call</code> は起きた？」の意味になる、とだけ覚えてください。</p>
+  [[code:06-anyof]]
+  [[out:06-anyof]]
+  [[fig:anyof]]
+  <p class="note"><b>再生で見る所:</b> 時刻 12 でロボットが動き出す所と、最後の一歩で時計が 30 へ進んでも何も起きない所。</p>
+  [[play:06-anyof]]
+  <p>遅いほう（30 分の timeout）は取り消されずに残りますが、もう誰も待っていないので何も起きません。</p>
+  <p>「早いほう」ではなく<b>全部がそろう</b>のを待つときは <code>env.all_of</code> を使います。</p>
+  [[code:06b-allof]]
+  [[out:06b-allof]]
+  <p>料理は 7 分後、飲み物は 3 分後にできるので、<b>遅いほうの 7</b> に動き出しています。</p>
+  <details class="quiz"><summary><span class="qtag">確かめ</span>customer の <code>timeout(12)</code> を <code>timeout(40)</code> にすると、何が表示される？</summary>
+    <div class="ans"><code>時刻 30: 満タンになった</code> です。30 分の満タンのほうが早いからです（quiz-check.py）。</div></details>
+</section>
+
+<!-- ================================================================ 6 -->
+<section class="ch" id="ch7">
+  <h2><span class="no">7 章</span>順番待ち（Resource）</h2>
+  <div class="idea"><b>この章の考え方:</b> <b>Resource</b> は数に限りがあるもの（充電器・レジなど）。使いたい人は並び、空いたら順に使う。</div>
+  <p><code>simpy.Resource(env, capacity=1)</code> で、同時に 1 台だけ使える充電器を作ります。<code>capacity</code> は同時に使える数です。</p>
+  <ul>
+    <li><code>charger.request()</code> で「使わせて」と列に並ぶ。</li>
+    <li><code>yield req</code> で自分の番が来るまで止まる。</li>
+    <li>使い終わったら返す（<code>release</code>）。<code>with</code> の中で使うと、抜けたときに自動で返る。</li>
+  </ul>
+  [[code:07-resource]]
+  [[out:07-resource]]
+  <p><code>with … as req:</code> は SimPy ではなく Python の書き方です。<code>as req</code> は <code>charger.request()</code> の結果に <code>req</code> という名前を付けます。字下げした部分を抜けると、後片付けが自動で行われます。ここでの後片付けが「充電器を返す」なので、例には <code>release</code> が出てきません。<code>with</code> を使わないときは <code>charger.release(req)</code> と自分で書きます（11 章に例があります）。</p>
+  [[fig:resource]]
+  <p class="note"><b>再生で見る所:</b> 右の <code>charger</code> の「列」。時刻 5 に、先頭のロボ2 が「列」から「使用中」へ移ります。</p>
+  [[play:07-resource]]
+  <p>ロボ2 は時刻 1 に着いても、ロボ1 が返す時刻 5 まで待ちます。待つ・始める・返すを自分で書かなくても、列の管理は Resource がしてくれます。</p>
+  <details class="quiz"><summary><span class="qtag">確かめ</span><code>capacity=2</code>（充電器 2 台）にすると、ロボ3 が充電を始める時刻は？</summary>
+    <div class="ans">時刻 5 です。ロボ1（0〜5）とロボ2（1〜6）で 2 台ふさがり、ロボ1 が返す 5 に空きます（quiz-check.py の出力: <code>時刻 5: ロボ3 充電を始める</code>）。</div></details>
+</section>
+
+<!-- ================================================================ 7 -->
+<section class="ch" id="ch8">
+  <h2><span class="no">8 章</span>物と量の置き場（Store・Container）</h2>
+  <div class="idea"><b>この章の考え方:</b> <b>Store</b> は物を置く棚、<b>Container</b> は量（電池の残り）を入れる器。どちらも、足りなければ取る側が待つ。</div>
+  <h3>Store: 注文の棚</h3>
+  <p><code>simpy.Store(env)</code> は、物（注文・荷物など、Python の何でも）を置く棚です。<code>put</code> で置き、<code>get</code> で取ります。先に置いたものから取ります。棚が空のとき、<code>yield jobs.get()</code> は物が置かれるまで待ちます。</p>
+  [[code:08-store]]
+  [[out:08-store]]
+  <ul>
+    <li><b>卓2 を運ぶのが 4 でなく 5 なのは</b>、ロボットが時刻 5 まで卓1 を運んでいるからです。そのあいだ卓2 は棚で待ちます。</li>
+    <li><b><code>while True</code> なのに終わるのは</b>、料理がもう置かれないからです。ロボットは <code>jobs.get()</code> で待ったまま、予定表が空になり、<code>env.run()</code> が止まります。</li>
+    <li><b><code>jobs.put</code> にも <code>yield</code> を付けるのは</b>、「置けた」も event だからです。この棚は上限がないのですぐ置けますが、上限（<code>capacity</code>）のある棚がいっぱいなら、空くまで待ちます。</li>
+  </ul>
+  [[fig:store]]
+  <p class="note"><b>再生で見る所:</b> 時刻 4 に <code>jobs</code> の中身に卓2 が残り、時刻 5 にロボットが取って空になる所。</p>
+  [[play:08-store]]
+  <h3>Container: 電池の残り</h3>
+  <p><code>simpy.Container(env, capacity=10, init=10)</code> は、量を入れる器です。<code>get(3)</code> で 3 減らし、<code>put(…)</code> で足します。今の量は <code>level</code> で読めます。</p>
+  [[code:08b-container]]
+  [[out:08b-container]]
+  <p class="note"><b>再生で見る所:</b> <code>battery</code> の量が 10 → 7 → 4 → 1 → 10 と変わる所。最後に 10 へ戻っても時計は 6 のままです。</p>
+  [[play:08b-container]]
+  <p><code>put</code> は一瞬で終わります。充電に時間がかかることは、<code>timeout</code> で別に表します（charge-sim は「充電にかかる時間だけ timeout で待ってから put する」と書いています）。</p>
+  <details class="quiz"><summary><span class="qtag">確かめ</span>08-store.py で、運ぶ時間を 3 分から 1 分にすると、卓2 を運び始める時刻は？</summary>
+    <div class="ans">時刻 4 です。ロボットは 3 には手が空いて棚の前で待っており、卓2 が置かれた 4 にすぐ取ります（quiz-check.py: 2・4・6 に運ぶ）。</div></details>
+</section>
+
+<!-- ================================================================ 8 -->
+<section class="ch" id="ch9">
+  <h2><span class="no">9 章</span>計測</h2>
+  <div class="idea"><b>この章の考え方:</b> SimPy は数を集めてくれない。<b>知りたい値は、自分でリストにためて</b>、最後に平均などを計算する。</div>
+  <p>「お客がどれだけ待ったか」を測ります。注文が入った時刻を覚えておき、ロボットが運び始めた時刻 <code>env.now</code> との差をリストに足します。</p>
+  [[code:09-measure]]
+  [[out:09-measure]]
+  [[fig:measure]]
+  <p class="note"><b>再生で見る所:</b> 注文2 と注文3 が、点線の枠（順番待ち）に入っている長さ。これが待ち時間です。</p>
+  [[play:09-measure]]
+  <h3>平均だけでは足りない: P90</h3>
+  <p>平均は「ならした値」なので、たまにある長い待ちが見えにくくなります。そこでよく使うのが <b>P90（90 パーセンタイル）</b>です。待ち時間を小さい順に並べて、9 割の位置にある値です。「10 人に 9 人はこれ以内で済んだ」と読みます。</p>
+  <p>たとえば 10 人の待ち時間が <code>1, 1, 2, 2, 3, 3, 4, 5, 8, 20</code> 分なら、平均は 4.9 分です。P90 は小さいほうから 9 番目の 8 分のあたりです（計算の道具によっては、9 番目と 10 番目の間の値になります）。charge-sim は待ち時間をこの P90 で判定しています。</p>
+  <details class="quiz"><summary><span class="qtag">確かめ</span>注文の時刻を <code>[0, 1, 2, 8]</code> から <code>[0, 0, 0, 0]</code>（4 件同時）にすると、待ち時間と平均は？</summary>
+    <div class="ans"><code>[0, 3, 6, 9]</code>、平均 4.5 分です。ロボットは 1 台で 1 件 3 分なので、3 分ずつずれます（quiz-check.py）。</div></details>
+</section>
+
+<!-- ================================================================ 9 -->
+<section class="ch" id="ch10">
+  <h2><span class="no">10 章</span>ばらつきと繰り返し</h2>
+  <div class="idea"><b>この章の考え方:</b> 乱数を使うと結果は日によって変わる。<b>何日分も繰り返して</b>ばらつきごと見る。案を比べるときは<b>同じ乱数（seed）</b>で比べる。</div>
+  <p>本物の注文は、決まった時刻には来ません。そこで乱数で注文の時刻を作ります。<code>rng.expovariate(1 / 4)</code> は「平均 4 分おき、でも間隔はばらばら」という間隔を作ります（お客が勝手に来る様子によく使う形です）。かっこの中は「1 分あたり何件来るか」です。平均 4 分に 1 件なら、1 分あたり <code>1 / 4</code> 件です。平均 10 分おきにしたければ <code>1 / 10</code> と書きます。</p>
+  <p><code>rng.expovariate</code> は SimPy ではなく、<b>Python の標準ライブラリ</b> <code>random</code> の機能です（追加のインストールは要りません）。<code>rng = random.Random(seed)</code> で作った <code>rng</code> が「乱数を出す係」です。</p>
+  <p><b>seed</b> は、乱数を出し始めるときの番号です。同じ番号から始めると、出てくる数の並びが毎回同じになります。この例では注文が来る時刻を乱数で作るので、seed 1 なら何度動かしても「同じ時刻に同じ件数の注文が来る日」に、seed 2 なら別の時刻に注文が来る日になります。つまり<b>番号を 1 つ決めると、架空の 1 日が 1 つ決まります</b>。seed を 1〜5 にすれば、5 日分を試せます。</p>
+  <h3>下の例でやること</h3>
+  <p>60 分のあいだに注文がばらばらに来て、ロボットが 1 件 3 分で運びます。ロボットがふさがっていれば、注文は順番を待ちます（ここではロボットが Resource です）。この<b>平均の待ち時間</b>を、ロボット 1 台と 2 台で比べます。</p>
+  <ul>
+    <li><code>order</code>: 注文 1 件の動き。注文の時刻まで待つ → ロボットの列に並ぶ → 待った時間を記録する → 3 分運ぶ。</li>
+    <li><code>one_day</code>: 1 日分。注文を 60 分ぶん作って登録し、<code>env.run()</code> で動かして、平均の待ち時間を返す。</li>
+    <li>最後の <code>for</code>: seed 1〜5 の 5 日を、それぞれ 1 台と 2 台で動かして表示する。</li>
+  </ul>
+  <p><code>order</code> は <code>one_day</code> の<b>中</b>で作っています。Python ではこう書けて、中の関数は、その日の <code>res</code>（ロボット）と <code>waits</code>（待ち時間のリスト）をそのまま使えます。</p>
+  [[code:10-random]]
+  [[out:10-random]]
+  <h3>1 日分を一歩ずつ見る（ロボット 1 台）</h3>
+  <p>下の再生に出るのは、<b>ロボット 1 台・seed 1 の 1 日だけ</b>です（例は全部で 11 回動かしていて、その最初の 1 回です）。2 台のときは、この再生には出ません。</p>
+  <ul>
+    <li>再生の図で縦に並ぶ行は、1 行が<b>注文 1 件</b>です（ロボットではありません）。この日は 17 件なので 17 行あります。</li>
+    <li>行の名前の「注文1」「注文2」…は、<b>注文が入った順の番号</b>です。</li>
+    <li>各行の色の棒は、はじめは<b>注文が入るまで</b>の時間（コードの <code>timeout(t)</code>）、そのあとは<b>運んでいる 3 分</b>（<code>timeout(3)</code>）です。その境目の丸い点が、注文が入った時刻です。図の下の目盛りは「分」です。</li>
+  </ul>
+  <p class="note"><b>再生で見る所:</b> 「待ち行列・置き場」の欄の <code>res</code> の「列」。ロボットがふさがっているときに注文が入ると列に並び、それが待ち時間になります。</p>
+  [[play:10-random:0]]
+  <h3>5 日分を、1 台と 2 台で比べる</h3>
+  <p>次の図は再生ではなく、上の出力（5 日 × 1 台と 2 台）を棒にしたものです。棒が長いほど、注文が長く待たされています。</p>
+  [[fig:seeds]]
+  <p>読み取れること:</p>
+  <ul>
+    <li><b>2 台にすると、ほとんど待たなくなる。</b>平均の待ちは、1 台だと 0.70〜3.99 分、2 台だと 0.04〜0.57 分です。</li>
+    <li><b>1 回では決められない。</b>1 台の平均待ちは seed 5 で 0.70 分、seed 4 で 3.99 分。どちらか 1 日だけ見ると、まったく違う結論になります。</li>
+    <li><b>同じ seed なら同じ結果。</b>最後の行の seed 1 は、1 行目と同じ 1.83 分です。</li>
+    <li><b>同じ seed で比べる。</b>1 台と 2 台に同じ注文の列を流しているので、差は台数だけのせいです。</li>
+  </ul>
+  <details class="quiz"><summary><span class="qtag">確かめ 1</span>seed 4 の結果だけを見て「1 台だと平均 4 分待つ」と言ってよい？</summary>
+    <div class="ans">よくありません。seed 4 は 5 日の中で一番混んだ日です。何日分も回して、平均と、悪い日の値（たとえば 10 日に 9 日はこれ以内）の両方を見ます。</div></details>
+  <details class="quiz"><summary><span class="qtag">確かめ 2</span><code>random.Random(seed)</code> を <code>random.Random()</code>（seed なし）にすると、最後の「seed 1 をもう一度」の行は？</summary>
+    <div class="ans">1 行目と同じになるとは限りません。seed を渡さないと、実行のたびに違う乱数の列になります。結果を見直したり、案を同じ条件で比べたりできなくなります。</div></details>
+</section>
+
+<!-- ================================================================ 10 -->
+<section class="ch" id="ch11">
+  <h2><span class="no">11 章</span>charge-sim を読み解く</h2>
+  <div class="idea"><b>この章の考え方:</b> charge-sim は、1〜10 章の部品の組み合わせ。<b>1 日を SimPy で動かす部分</b>（model.py）と、<b>それを何案 × 何日分も回して比べる部分</b>（api.py）に分かれている。</div>
+  <p>charge-sim の問いは「配膳ロボットと充電器は何台要る？いつ充電する？」です。ロボットの台数（3〜6）× 充電器の数（1〜4）× 充電ルール（3 種類）= 48 案を、それぞれ 20 日分（seed 20 個）計算して、目標を満たす一番安い案を選びます。</p>
+  <figure class="fig"><div class="fig-t">全体の流れの図（charge-sim）</div><div class="scroll">
+    <svg viewBox="0 0 640 578" role="img" aria-label="charge-sim の全体図">
+      <rect class="box" x="20" y="10" width="600" height="56" rx="6"/>
+      <text class="ttl" x="36" y="34">入力: scenarios/sample_restaurant.json</text>
+      <text class="small muted" x="36" y="54">店内の地図・時間帯ごとの注文の数・ロボット・充電器・充電ルール（架空の値）</text>
+      <line class="arrow-m" x1="320" x2="320" y1="66" y2="88" marker-end="url(#am)"/>
+      <rect class="box" x="20" y="90" width="600" height="72" rx="6"/>
+      <text class="ttl" x="36" y="114">api.py  compare()</text>
+      <text class="small" x="36" y="134">台数 × 充電器 × ルールで 48 案を作る（apply_overrides）</text>
+      <text class="small" x="36" y="152">各案を run_option() で seed 1〜20 の 20 日分まわす（10 章）</text>
+      <line class="arrow-m" x1="320" x2="320" y1="162" y2="184" marker-end="url(#am)"/>
+      <text class="small muted" x="330" y="178">1 案・1 日ごとに</text>
+      <rect class="box-acc" x="20" y="186" width="600" height="222" rx="6"/>
+      <text class="ttl" x="36" y="210">model.py  Sim（SimPy で 1 日を動かす）</text>
+      <rect class="box-soft" x="36" y="222" width="276" height="54" rx="4"/>
+      <text class="mono" x="46" y="242">arrivals()</text><text class="small" x="46" y="262">注文を時刻どおり Store に置く</text>
+      <rect class="box-soft" x="328" y="222" width="276" height="54" rx="4"/>
+      <text class="mono" x="338" y="242">robot_loop() × 台数</text><text class="small" x="338" y="262">仕事を取る → 運ぶ → 充電を決める</text>
+      <rect class="box-soft" x="36" y="286" width="134" height="54" rx="4"/>
+      <text class="mono" x="46" y="306">Store</text><text class="small" x="46" y="326">注文の列 8 章</text>
+      <rect class="box-soft" x="178" y="286" width="134" height="54" rx="4"/>
+      <text class="mono" x="188" y="306">Container</text><text class="small" x="188" y="326">電池 8 章</text>
+      <rect class="box-soft" x="328" y="286" width="134" height="54" rx="4"/>
+      <text class="mono" x="338" y="306">Resource</text><text class="small" x="338" y="326">充電器 7 章</text>
+      <rect class="box-soft" x="470" y="286" width="134" height="54" rx="4"/>
+      <text class="mono" x="480" y="306">event・any_of</text><text class="small" x="480" y="326">知らせ 5・6 章</text>
+      <text class="small" x="36" y="368">時計の単位は秒。10:00 開店 = 0、19:00 閉店＋片付け 30 分まで run(until=…)（1 章）</text>
+      <text class="small" x="36" y="390">待ち時間・充電の回数・最低残量などを自分で集める（9 章）</text>
+      <line class="arrow-m" x1="320" x2="320" y1="408" y2="430" marker-end="url(#am)"/>
+      <rect class="box" x="20" y="432" width="600" height="56" rx="6"/>
+      <text class="ttl" x="36" y="456">api.py  judge() と おすすめ</text>
+      <text class="small muted" x="36" y="476">日ごとの待ち P90 が 9 割の日で 10 分以内・未処理が少ない・電池切れなし → 一番安い案</text>
+      <line class="arrow-m" x1="320" x2="320" y1="488" y2="510" marker-end="url(#am)"/>
+      <rect class="box" x="20" y="512" width="600" height="58" rx="6"/>
+      <text class="small" x="36" y="536">out/ に結果（results.json・表）→ web/ の画面で再生・比較</text>
+      <text class="small" x="36" y="556">mcp_server.py から Claude も同じ処理を呼べる</text>
+    </svg></div>
+    <figcaption>charge-sim の流れ。太い枠の中が SimPy を使っている部分。</figcaption>
+  </figure>
+
+  <h3>どのファイルが何をしているか</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>ファイル</th><th>やっていること</th><th>SimPy</th></tr></thead>
+    <tbody>
+      <tr><td><code>charge_sim/model.py</code></td><td>1 日分のシミュレーション。店内の道（Floor）、注文（make_jobs）、ロボット（Robot）、全体（Sim）</td><td>使う（中心）</td></tr>
+      <tr><td><code>charge_sim/api.py</code></td><td>入力の検証、条件の上書き、1 案を seed N 個で回す、48 案の一括比較、判定、ファイル出力</td><td>使わない（model を呼ぶだけ）</td></tr>
+      <tr><td><code>charge_sim/__main__.py</code></td><td>コマンド（<code>./run.sh</code>）の入口</td><td>使わない</td></tr>
+      <tr><td><code>charge_sim/mcp_server.py</code></td><td>Claude などから条件を変えて実行するための窓口（MCP）</td><td>使わない</td></tr>
+      <tr><td><code>web/</code></td><td>結果を見る画面。代表の 1 日の動きを再生する</td><td>使わない</td></tr>
+    </tbody>
+  </table></div>
+  <p>SimPy が出てくるのは model.py だけです。残りは「何度も回して比べる」ための、ふつうの Python です。</p>
+
+  <h3>SimPy の部品の割り当て</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>お店の中のもの</th><th>charge-sim の書き方</th><th>章</th></tr></thead>
+    <tbody>
+      <tr><td>時計</td><td><code>simpy.Environment()</code>。単位は秒。<code>env.run(until=self.horizon)</code> で閉店後の片付けまで</td><td>1</td></tr>
+      <tr><td>ロボット 1 台</td><td>プロセス 1 本（<code>robot_loop</code>）。台数分 <code>env.process</code> する</td><td>3・4</td></tr>
+      <tr><td>移動・受け渡し</td><td><code>yield self.env.timeout(t)</code>。t は距離 ÷ 速さ</td><td>1</td></tr>
+      <tr><td>注文の列</td><td><code>simpy.Store</code>。<code>arrivals()</code> が put、ロボットが get</td><td>8</td></tr>
+      <tr><td>電池</td><td><code>simpy.Container</code>（kWh）。走ると get、充電で put</td><td>8</td></tr>
+      <tr><td>充電ステーション</td><td><code>simpy.Resource</code>（capacity = 置いた充電器の数）。request して順番待ち、終わったら release</td><td>7</td></tr>
+      <tr><td>「注文が来た」知らせ</td><td><code>job_signal = env.event()</code>。注文のたびに succeed して、<b>新しい event に作り直す</b>（event は一度きりだから）</td><td>5</td></tr>
+      <tr><td>充電をやめる判断</td><td><code>any_of([満充電の timeout, 注文の知らせ, 時間帯の終わり])</code> の早いほう</td><td>6</td></tr>
+      <tr><td>待ち時間・P90 など</td><td>注文ごとに発生と受け取りの時刻を記録し、<code>metrics()</code> で計算</td><td>9</td></tr>
+      <tr><td>日ごとの違い</td><td><code>make_jobs(sc, seed)</code> が seed から注文の列を作る。<b>全案で同じ注文の列</b></td><td>10</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="part">前半: ロボットのプロセスを読む</h3>
+  <p>ここで使う言葉は <b>soc</b>（state of charge）です。電池の残りの割合で、charge-sim では 0〜1（0.45 は 45%）で表します。</p>
+  <p><code>robot_loop</code> は <code>while True</code> で次の判断をくり返すジェネレーターです。</p>
+  <ol>
+    <li>電池が少なすぎる（soc が <code>low_soc</code> 未満）なら、充電に行く。</li>
+    <li>充電ルールが「空いたら継ぎ足し」（<code>opportunity</code>。仕事がない合間に少しずつ充電する）で、待っている注文がなく、電池が目標より少なければ、充電に行く。</li>
+    <li>そうでなければ、注文の Store から <code>get</code> して待つ。取れたら運ぶ。</li>
+  </ol>
+  <h4>小さなコードで動かす</h4>
+  <p>この流れを、1 台分の小さなコードにしました。charge-sim の <code>robot_loop()</code> と <code>charge()</code> の<b>骨組みだけ</b>をまねたもので、本物のコードそのものではありません（移動、時間帯で充電するルール、充電中に注文で中断する所などは省き、soc は % の数にしています）。本文の <code>low_soc</code>・<code>release_soc</code>・目標の残量は、コードでは大文字の定数 <code>LOW_SOC</code>・<code>RELEASE_SOC</code>・<code>TARGET_SOC</code> です。まず <code>robot_loop</code> と <code>charge</code> の 2 つを読めば十分です。</p>
+  [[code:11b-charge-loop]]
+  [[out:11b-charge-loop]]
+  <ul>
+    <li><b><code>yield from charge(…)</code></b>: 別のジェネレーター（充電の手順）を、最後まで自分の中で進める Python の書き方です。中の <code>yield</code> はそのまま環境に届きます。<code>charge</code> が終わると、<code>robot_loop</code> の続きに戻ります。</li>
+    <li><b><code>req.triggered</code></b> は「順番がもう来たか」（event がもう起きたか）です。<code>job_signal.triggered</code> は「注文の知らせがもう出たか」です。</li>
+    <li><b><code>job_signal</code> を作り直していないのは</b>、この例の注文が 1 件だけだからです。event は一度しか起きないので（5 章）、本物の charge-sim は注文のたびに <code>succeed()</code> して、新しい event に作り直します。</li>
+    <li><b><code>jobs.items</code></b> は、棚（Store）に今ある物のリストです。空なら、待っている注文はありません。</li>
+    <li><b>時刻 0</b>: 残り 50% で注文がないので、継ぎ足しに行きます。充電器はふさがっているので列に並びます。</li>
+    <li><b>時刻 5</b>: 「順番が来た」と「注文が来た」の早いほうを <code>any_of</code> で待っていて、注文で起きます。残りが <code>release_soc</code>（ここでは 45%。これだけあれば仕事に戻ってよい、という線）以上なので、<code>req.cancel()</code> で列を抜けます。<code>cancel</code> は「並ぶのをやめる」です。</li>
+    <li><b>時刻 15</b>: 残り 15% は <code>low_soc</code>（20%）未満なので、今度は注文を気にせず、順番が来るまで待ちます。</li>
+    <li><b>終わり</b>: 充電が済むと注文を待ち続けます。予定がもうないので <code>env.run()</code> が止まります。</li>
+  </ul>
+  <p><b><code>while not req.triggered</code> でくり返すのは</b>、起きても順番が来たとは限らないからです。注文で起きたとき、残りが <code>release_soc</code> 未満なら列を抜けずに残り、もう一度待ちます。下は、電池の最初の残りを 40%（<code>init=40</code>）に変えて動かした出力です。時刻 5 に注文が来ても列に残り、時刻 30 に充電を始めています。</p>
+  [[out:11c-charge-loop-40]]
+  <p>本物の charge-sim でも、移動（<code>move</code>）・受け渡し（<code>handle</code>）・1 件の仕事（<code>do_job</code>）を同じように関数に分け、<code>yield from</code> で呼んでいます。</p>
+
+  <h3 class="part">後半: model.py を直接動かしてみる</h3>
+  <p>ここからは、1 台の動きの話から離れます。本物の model.py で 1 日をまるごと動かし、何日分かを比べます。</p>
+  <p>charge-sim の model を、5 台・充電器 1 台・「空いたら継ぎ足し」で 3 日分（seed 1〜3）動かします（charge-sim のファイルは読むだけで、書き換えません）。</p>
+  <p>コードの中の <code>api.apply_overrides</code> は、元の条件の写しを作り、指定した項目（台数・充電器・ルール）だけを上書きする関数です。<code>model.simulate</code> は値を 2 つ返します（その日の結果の数字と、出来事の記録）。<code>m, _ =</code> の <code>_</code> は「2 つ目は使わない」という Python の書き方です。</p>
+  [[code:11-charge-sim]]
+  [[out:11-charge-sim]]
+  <p class="note">この例には一歩ずつの再生画面を付けていません。1 日に出来事が何千もあり、一歩ずつでは追いきれないからです。かわりに 12 章で、1 時間分を 3D で再生します。</p>
+  <h4>20 日分で判定する</h4>
+  <p>同じ案でも、日によって注文の数（206〜218 件）も待ち時間の P90 も変わります。charge-sim はこれを 20 日分まわして判定します。ここでは「9 割」の考えを 2 回使います。</p>
+  <ol>
+    <li><b>1 日の中で</b>: その日の注文の待ち時間から P90 を出します。1 日につき数が 1 つ決まります（上の出力の 6.36 や 7.21）。</li>
+    <li><b>日をまたいで</b>: その数を 20 日分、小さい順に並べます。9 割の位置（18〜19 番目のあたり）の値が 10 分以内なら合格です。つまり、悪いほうの 2 日ほどを除けば、どの日も「10 件に 9 件は 10 分以内」ということです。</li>
+  </ol>
+  <p>README の結果では、この「5 台・充電器 1・空いたら継ぎ足し」が、目標を満たす中で一番安い案になっています（48 案 × 20 seed、数値は架空）。</p>
+  <h3 class="part">11 章の確かめ</h3>
+  <details class="quiz"><summary><span class="qtag">確かめ 1</span>charge-sim が 48 案すべてに<b>同じ seed</b>（同じ注文の列）を使うのはなぜ？</summary>
+    <div class="ans">案どうしの差を、台数・充電器・ルールの違いだけにするためです。案ごとに違う注文の列を使うと、「たまたま空いた日に当たった案」が良く見えてしまいます（10 章の 1 台 / 2 台の比べ方と同じ）。</div></details>
+  <details class="quiz"><summary><span class="qtag">確かめ 2</span>充電器がふさがっているとき、ロボットは SimPy のどの部品で待っている？ そのあいだに注文が来たら、どう気づく？</summary>
+    <div class="ans">Resource の <code>request()</code> で順番待ちをしています（7 章）。同時に、注文の知らせ <code>job_signal</code>（event、5 章）も <code>any_of</code>（6 章）で待っているので、注文が来るとそこで起きて、列を抜けるかを決めます。</div></details>
+</section>
+
+<!-- ================================================================ 12 -->
+<section class="ch" id="ch12">
+  <h2><span class="no">12 章</span>three.js で 3D にする</h2>
+  <div class="idea"><b>この章の考え方:</b> SimPy は<b>計算して記録を書くだけ</b>。3D のページは<b>記録を読んで再生するだけ</b>。この 2 つは JSON の記録 1 つでつながる。</div>
+  <p>2 章では記録を平らな帯で再生しました。同じ記録を、<b>three.js</b>（ブラウザーで 3D を描く JavaScript の道具）で描けば、お店の床の上をロボットが走る 3D の再生になります。大事なのは、<b>計算と描画を分ける</b>ことです。</p>
+  <figure class="fig"><div class="fig-t">記録を受け渡す図（SimPy と three.js）</div><div class="scroll">
+    <svg viewBox="0 0 640 210" role="img" aria-label="SimPy が記録を書き、three.js のページが記録を読んで描く図">
+      <rect class="box-acc" x="10" y="40" width="180" height="110" rx="8"/>
+      <text class="ttl" x="100" y="68" text-anchor="middle">SimPy（Python）</text>
+      <text class="small" x="100" y="95" text-anchor="middle">時計を進めて計算する</text>
+      <text class="small" x="100" y="117" text-anchor="middle">出来事のたびに</text>
+      <text class="small" x="100" y="135" text-anchor="middle">記録を 1 行書く</text>
+      <rect class="box-soft" x="222" y="55" width="196" height="80" rx="8"/>
+      <text class="ttl" x="320" y="85" text-anchor="middle">記録（JSON）</text>
+      <text class="mono" x="320" y="110" text-anchor="middle">{"t", "who", "what", …}</text>
+      <rect class="box-acc" x="450" y="40" width="180" height="110" rx="8"/>
+      <text class="ttl" x="540" y="68" text-anchor="middle">three.js のページ</text>
+      <text class="small" x="540" y="95" text-anchor="middle">記録を読む</text>
+      <text class="small" x="540" y="117" text-anchor="middle">時刻に合わせて</text>
+      <text class="small" x="540" y="135" text-anchor="middle">床とロボットを描く</text>
+      <path class="arrow" d="M192,95 H218" marker-end="url(#ah)"/>
+      <path class="arrow" d="M420,95 H446" marker-end="url(#ah)"/>
+      <text class="small acc2" x="206" y="30" text-anchor="middle">書く</text>
+      <text class="small acc2" x="434" y="30" text-anchor="middle">読む</text>
+      <text class="small muted" x="100" y="180" text-anchor="middle">描かない</text>
+      <text class="small muted" x="540" y="180" text-anchor="middle">計算しない（数を変えない）</text>
+      <text class="small muted" x="320" y="180" text-anchor="middle">形を先に決めて固定する</text>
+    </svg></div>
+    <figcaption>矢印は一方向だけ。ページの側から SimPy の数を変えることはない。</figcaption>
+  </figure>
+
+  <h3>記録の形を決める</h3>
+  <p>1 行が 1 つの出来事で、時刻の順に並べます。項目は次のとおりです。<b>単位を書いておく</b>のを忘れないようにします（ここでは秒）。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>項目</th><th>意味</th><th>例</th></tr></thead>
+    <tbody>
+      <tr><td><code>t</code></td><td>時刻（秒。10:00 開店を 0 とする）</td><td><code>7200.7</code>（12:00:00.7）</td></tr>
+      <tr><td><code>who</code></td><td>誰が</td><td><code>"ロボ1"</code>・<code>"注文"</code></td></tr>
+      <tr><td><code>what</code></td><td>何をした（状態の名前か、move・order・done）</td><td><code>"to_pickup"</code></td></tr>
+      <tr><td><code>place</code>・<code>xy</code></td><td>場所の名前と、床の上の座標（charge-sim は座標の 1 を 1 m として時間を計算）</td><td><code>[110, 125]</code></td></tr>
+      <tr><td><code>until</code>・<code>path</code></td><td>移動のときだけ。着く時刻と、通る点の列</td><td><code>[[110,125],[110,80],…]</code></td></tr>
+      <tr><td><code>soc</code>・<code>job</code></td><td>電池の残り（0〜1）と、運んでいる注文の番号</td><td><code>0.7919</code>・<code>45</code></td></tr>
+    </tbody>
+  </table></div>
+  <p><code>what</code> の状態の名前は英語です。この章の 3D 再生では、次の日本語で表示します: <code>idle</code> 待機、<code>to_pickup</code> 受け取りへ、<code>pickup</code> 受け取り中、<code>to_dropoff</code> 届けに行く、<code>dropoff</code> 渡し中、<code>to_charge</code> 充電へ、<code>charge_wait</code> 充電待ち、<code>charging</code> 充電中、<code>empty</code> 電池切れ。</p>
+  <p>移動にかかる時間は「座標から出した距離 ÷ 速さ（1.2 m/s）」です。</p>
+  <p>まず小さな例で形を作ります。ロボットが 90 秒かけて厨房から客席へ行くだけです。</p>
+  [[code:12-export]]
+  [[out:12-export]]
+
+  <h3>時刻を 3D の動きにする</h3>
+  <p>記録にあるのは「出発した時刻」と「着いた時刻」だけです。その間をどう描くかは 2 通りあります。</p>
+  <figure class="fig"><div class="fig-t">動きの描き方を比べる図（12-export.py）</div><div class="scroll">
+    <svg viewBox="0 0 640 250" role="img" aria-label="一歩ずつとなめらかの違い。一歩ずつは出来事の時刻で位置が飛び、なめらかは出発から到着まで直線で動く">
+      <text class="ttl" x="20" y="24">一歩ずつ</text>
+      <line class="axis" x1="120" x2="610" y1="95" y2="95"/>
+      <line class="axis" x1="120" x2="120" y1="35" y2="95"/>
+      <path class="arrow" d="M120,85 H520"/><path class="arrow" d="M520,45 H610"/>
+      <path class="arc" d="M520,85 V45"/>
+      <circle class="pt" cx="120" cy="85" r="5"/><circle class="pt" cx="520" cy="45" r="5"/>
+      <text class="small muted" x="112" y="49" text-anchor="end">客席</text><text class="small muted" x="112" y="89" text-anchor="end">厨房</text>
+      <text class="small" x="330" y="76" text-anchor="middle">出来事の間は、前の場所のまま</text>
+      <text class="ttl" x="20" y="144">なめらか</text>
+      <line class="axis" x1="120" x2="610" y1="215" y2="215"/>
+      <line class="axis" x1="120" x2="120" y1="155" y2="215"/>
+      <path class="arrow" d="M120,205 L520,165 H610"/>
+      <circle class="pt" cx="120" cy="205" r="5"/><circle class="pt" cx="520" cy="165" r="5"/>
+      <text class="small muted" x="112" y="169" text-anchor="end">客席</text><text class="small muted" x="112" y="209" text-anchor="end">厨房</text>
+      <text class="small" x="330" y="178" text-anchor="middle" transform="rotate(-5.7 330 178)">出発から到着まで、道に沿って一定の速さ</text>
+      <text class="small muted" x="120" y="238" text-anchor="middle">t=0 出発</text>
+      <text class="small muted" x="520" y="238" text-anchor="middle">t=90 到着</text>
+    </svg></div>
+    <figcaption>横が時刻、縦が場所。一歩ずつは記録の瞬間だけを見せる。なめらかは記録の間を補う。</figcaption>
+  </figure>
+  <ul>
+    <li><b>一歩ずつ</b>: 記録にある瞬間だけを描きます。記録のとおりで、うそがありません。そのかわり、ロボットは瞬間移動に見えます。</li>
+    <li><b>なめらか</b>（補間）: 出発から到着までを、道の点をつないで一定の速さで動かします。charge-sim のロボットは一定の速さ（1.2 m/s）で動くと計算しているので、この補い方なら SimPy の計算とずれません。補ってよいのは「記録の決まりから必ずそうなる」ところだけです。</li>
+  </ul>
+
+  <h3>お店の場所の配置</h3>
+  <p>3D にするお店は、charge-sim の <code>scenarios/sample_restaurant.json</code> に書いてある架空のサンプルです。座標の 1 は 1 m、左上が (0, 0) で、x は右へ、y は下へ増えます。下の図は、3D を真上から見たときと同じ向きです。</p>
+  [[fig:floor]]
+  <div class="tbl"><table>
+    <thead><tr><th>場所</th><th>座標</th><th>役目</th></tr></thead>
+    <tbody>
+      <tr><td>食器置き場</td><td class="num">(30, 40)</td><td>グラスをドリンク場へ運ぶときの出発点</td></tr>
+      <tr><td>ドリンク場</td><td class="num">(110, 45)</td><td>グラスの行き先</td></tr>
+      <tr><td>厨房 受け渡し口</td><td class="num">(110, 125)</td><td>料理を客席 A・B へ運ぶときの出発点</td></tr>
+      <tr><td>客席エリア A</td><td class="num">(220, 45)</td><td>料理の行き先。下げ膳（食べ終わった器）の出発点</td></tr>
+      <tr><td>客席エリア B</td><td class="num">(220, 125)</td><td>料理の行き先。下げ膳の出発点</td></tr>
+      <tr><td>下げ場</td><td class="num">(345, 80)</td><td>下げ膳の行き先。食器を洗い場へ運ぶときの出発点</td></tr>
+      <tr><td>洗い場</td><td class="num">(320, 215)</td><td>食器の行き先</td></tr>
+      <tr><td>待機場所</td><td class="num">(40, 210)</td><td>ロボットが 1 日の始めにいる所</td></tr>
+      <tr><td>充電ステーション 西</td><td class="num">(85, 210)</td><td>充電する所</td></tr>
+      <tr><td>充電ステーション 東</td><td class="num">(255, 207)</td><td>充電する所。充電器を 2 台以上にすると使う</td></tr>
+    </tbody>
+  </table></div>
+  <p>ロボットは場所から場所へ直接は飛ばず、道を通り、交差点（上の列 N1〜N4、下の列 S1〜S4）を経由して、いちばん短い道順で動きます。たとえば厨房 受け渡し口から客席エリア A へは、厨房 → N2 → N3 → 客席エリア A です。仕事が終わっても待機場所へは戻らず、その場で次の注文を待つか、充電に向かいます。</p>
+  <p class="note">3D の「待機・充電」の四角が、待機場所と西の充電ステーションです。この章の 3D は充電器が 1 台なので、橙の台は西にだけ出ます。</p>
+
+  <h3>charge-sim を記録して 3D で再生する</h3>
+  <p>11 章の charge-sim を、5 台・充電器 1・「空いたら継ぎ足し」・seed 1 で 1 日動かし、そのうち 12:00〜13:00 を切り出しました（charge-sim のファイルは読むだけ）。12:00 の時点の各ロボットの様子は、それより前の記録から作ります。最後の「確かめ用の位置」は、Python で計算した 3 つの時刻の位置です。</p>
+  <p>記録を作るコードは約 90 行あり、この本で説明していない書き方も出てきます。この章で大事なのは記録の形と補間なので、<b>コードは読まなくても先に進めます</b>。</p>
+  <details class="quiz code-more"><summary>13-record-charge-sim.py のコードを見る</summary>[[code:13-record-charge-sim]]</details>
+  [[out:13-record-charge-sim]]
+  <p class="note"><b>再生で見る所:</b> ロボットの色が変わる所と、受け取り場所の小さな箱が増えたり減ったりする所。</p>
+  [[three:13-record-charge-sim]]
+  <p class="note">お店とロボットは charge-sim のサンプルで、架空です。床の四角は場所（厨房・客席など）、細い線は通れる道、<span class="chg">橙の台</span>は充電器、受け取り場所に積まれる小さな箱は、まだ誰も取りに向かっていない注文です。ロボットの色は状態を表します（下の一覧と同じ）。画面の時刻や電池の % は、記録の値をそのまま出しています。</p>
+  <details class="quiz"><summary><span class="qtag">確かめ</span>3D の画面で 12:30 にしたとき、ロボ3 は洗い場（右下）にいる？ 上の出力と比べてみよう。</summary>
+    <div class="ans">いるはずです。出力の <code>12:30 ロボ3 (320.0, 215.0) dropoff</code> は、洗い場の座標で下ろしている所です（下げ場は右上の別の場所です）。<code>python build.py --check</code> は、ページと同じ JavaScript（replay3d-core.js）を node で動かして 3 つの時刻の位置を計算し、この出力と 1 行ずつ同じかを確かめています。</div></details>
+</section>
+
+<!-- ================================================================ 13 -->
+<section class="ch" id="ch13">
+  <h2><span class="no">13 章</span>LLM でアニメーションを作る</h2>
+  <div class="idea"><b>この章の考え方:</b> LLM（Claude などの AI）には<b>コードを書くのを手伝ってもらう</b>。数は SimPy を実行して出たものだけを使い、モデルの決まりは人が決めて確かめる。</div>
+  <p>SimPy のモデルも 3D の再生画面も、手で書くのは大変です。どちらも LLM に手伝ってもらうと早く作れます。ただし、頼み方を間違えると、<b>見た目はそれらしいのに決まりや数がちがう</b>ものができます。そこで、計算（SimPy）と描画を分けて頼みます。</p>
+
+  <h3>なぜ計算と描画を分けるのか</h3>
+  <figure class="fig"><div class="fig-t">分担の図（SimPy と LLM）</div><div class="scroll">
+    <svg viewBox="0 0 640 170" role="img" aria-label="計算は人と LLM が作る SimPy、描画は LLM。間に固定した記録を置く分担の図">
+      <rect class="box-acc" x="10" y="30" width="190" height="90" rx="8"/>
+      <text class="ttl" x="105" y="54" text-anchor="middle">SimPy（計算）</text>
+      <text class="small" x="105" y="76" text-anchor="middle">人が決まりを決めて確かめる</text>
+      <text class="small" x="105" y="94" text-anchor="middle">LLM はコードを手伝う</text>
+      <text class="small" x="105" y="112" text-anchor="middle">数は実行して出る</text>
+      <rect class="box-soft" x="240" y="45" width="160" height="60" rx="8"/>
+      <text class="ttl" x="320" y="80" text-anchor="middle">記録（固定）</text>
+      <rect class="box-llm" x="440" y="30" width="190" height="90" rx="8"/>
+      <text class="ttl" x="535" y="58" text-anchor="middle">描画（LLM）</text>
+      <text class="small" x="535" y="84" text-anchor="middle">記録を読んで描くコード</text>
+      <text class="small" x="535" y="104" text-anchor="middle">見た目だけ作る</text>
+      <path class="arrow" d="M202,75 H236" marker-end="url(#ah)"/>
+      <path class="arrow" d="M402,75 H436" marker-end="url(#ah)"/>
+      <text class="small muted" x="320" y="155" text-anchor="middle">画面が気に入らなければ描画だけ頼み直す。記録と数はそのまま</text>
+    </svg></div>
+    <figcaption>LLM は左と右の両方を手伝える。画面を直すときに触るのは、右の橙の枠だけ。</figcaption>
+  </figure>
+  <ul>
+    <li><b>数が勝手に変わらない</b>: 画面と計算が混ざっていると、画面を直すついでに LLM が待ち時間や台数の決まりを書き換えてしまうことがあります。計算を SimPy に分けておけば、描画を頼むときに触らせずにすみます。</li>
+    <li><b>確かめやすい</b>: 画面が記録と合っているかだけを見ればよくなります。</li>
+    <li><b>何度でも作り直せる</b>: 色や視点を変えたいとき、記録はそのままで描画だけ頼み直せます。</li>
+  </ul>
+
+  <h3>SimPy のコードも手伝ってもらう</h3>
+  <p>左の箱（SimPy の実装）も、LLM に下書きを頼めます。ただし、描画と違って<b>正解の記録がまだありません</b>。まちがいは人が見つけます。</p>
+  <ul>
+    <li><b>決まりと値は人が渡す</b>: 何が登場するか、台数・速さ・かかる時間、どの順で仕事を選ぶか、何を測るか。書いていないことは、勝手に決めずに聞くように頼みます。</li>
+    <li><b>部品を指定する</b>: 「順番待ちは <code>Resource</code>、注文の列は <code>Store</code>、乱数は seed を固定」のように、この本で見た言葉で頼むと、読んで確かめやすくなります。</li>
+    <li><b>小さい条件で動かす</b>: ロボット 1 台・注文 1 件にして、着く時刻が手の計算と合うかを見ます。次に 2 台にして、待ちが思ったとおりに起きるかをログで 1 行ずつ追います。</li>
+    <li><b>同じ seed で同じ結果になるか</b>: 2 回動かして出力が違えば、どこかで seed のない乱数を使っています。</li>
+  </ul>
+
+  <h3>先に記録の形を決める</h3>
+  <p>LLM に頼む<b>前に</b>、12 章の表のような記録の形を決め、実際の記録を 1 つ作っておきます。形があいまいだと、LLM は足りない項目を想像で補います。途中で形を変えると、描画のコードも全部やり直しになります。</p>
+
+  <h3>描画の頼み方の例</h3>
+  <p>そのまま使える頼み方です。<code>〈 〉</code> のところを自分の記録に合わせて書き換え、記録の JSON を一緒に渡します。</p>
+  <div class="code"><div class="code-h"><span>LLM への頼み方</span> <button type="button" class="copy" data-copy="prompt-3d">コピー</button></div><pre id="prompt-3d"><code>SimPy で計算した記録（JSON）を、three.js で 3D 再生する HTML を 1 枚作ってください。
+
+■ 記録の形（変えないこと）
+- events は時刻の順。1 行 = 1 つの出来事。
+- t: 時刻〈秒。10:00 = 0〉 / who: 誰が / what: 状態の名前、または move
+- move の行は until（着く時刻）と path（通る点 [x, y] の列）を持つ。
+- soc: 電池の残り（0〜1）。表示は % にするだけで、計算し直さない。
+- 床: floor.areas（四角）、floor.nodes（点）、floor.paths（道）。単位は〈1 m〉。
+
+■ 守ること
+- 記録にない数を作らない。Math.random を使わない。速さや時間を自分で決めない。
+- 移動の間は、path に沿って t〜until を一定の速さで補間する。それ以外は前の出来事の状態のまま。
+- 「時刻 → 位置と状態」を計算する関数を、描画と分けて書く（あとで確かめるため）。
+- 記録の x, y は three.js の x, z にする（three.js は上が y）。
+- 操作: 再生／一時停止、次の出来事へ、時刻のつまみ、なめらか／一歩ずつの切り替え。今の時刻を表示。
+- スマホの幅で崩れない。止まっているときは描き直さない。WebGL が使えないときは文で知らせる。
+- three.js は cdnjs から版を固定して読む（〈r128〉）。
+
+〈ここに記録の JSON を貼る〉</code></pre></div>
+
+  <h3>できた画面を確かめる</h3>
+  <ol>
+    <li><b>位置が記録と合うか</b>: いくつかの時刻での位置を Python で計算しておき、ページの「時刻 → 位置」の関数の答えと比べます。この本では <code>check3d.js</code> がページと同じ関数を node で動かし、<code>build.py --check</code> が 13-record-charge-sim.py の出力と比べています。</li>
+    <li><b>数がそのままか</b>: 画面の時刻・電池の %・待っている注文の数を、記録と見比べます。12:00 と 13:00 の端も見ます。</li>
+    <li><b>ページが計算していないか</b>: コードの中に <code>Math.random</code> や、記録にない速さ・時間の数字がないかを探します。</li>
+    <li><b>見た目</b>: スマホの幅と、暗い画面（ダークモード）で崩れないかを、人がブラウザーで見ます。</li>
+  </ol>
+
+  <h3>よくある失敗</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>失敗</th><th>起きること</th><th>防ぎ方</th></tr></thead>
+    <tbody>
+      <tr><td>記録にない動きを足す</td><td>ゆらゆら動く・寄り道するなど、SimPy にない動きが出る</td><td>「記録にない数を作らない」と書く。Math.random を探す</td></tr>
+      <tr><td>単位の取り違え</td><td>秒を分と読んで、60 倍速く（遅く）動く</td><td>記録に単位を書く。頼み方にも書く</td></tr>
+      <tr><td>y と z の取り違え</td><td>ロボットが空に浮く、床が立つ</td><td>「記録の x, y は three.js の x, z」と書く</td></tr>
+      <tr><td>道を無視して補間</td><td>出発と到着をまっすぐ結び、壁を突き抜ける</td><td>path の点を順にたどらせる</td></tr>
+      <tr><td>始めの様子を想像で補う</td><td>切り出した時刻の前の状態が、適当な位置や電池になる</td><td>始めの様子も記録から作って渡す</td></tr>
+      <tr><td>重すぎる</td><td>スマホが熱くなる・電池が減る</td><td>止まっているときは描かない。画素の倍率を抑える</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>12 章の 3D 再生を作った手順</h3>
+  <p>12 章の 3D 再生は、LLM（Claude）が次の順に作りました。</p>
+  <ol>
+    <li>charge-sim の記録の形を読む（状態の変化・移動・注文・完了の 4 種類）。charge-sim は書き換えない。</li>
+    <li>記録の形を 12 章の表のように決め、1 日分のうち 12:00〜13:00 を切り出す（380 件・約 33 KB）。12:00 の時点の様子は、前の記録から作る。</li>
+    <li>「時刻 → 位置と状態」の決まりを、描画と分けた小さな JavaScript（<code>replay3d-core.js</code>）に書く。同じ決まりを Python でも書く。</li>
+    <li>3 つの時刻で、両方の答えが 1 行ずつ同じかを確かめる（<code>build.py --check</code>）。</li>
+    <li>three.js で床・道・充電器・ロボットを描き、操作を付ける。three.js は画面が近づいてから読み込む。</li>
+    <li>見た目は人がブラウザーで確かめる（LLM は数は確かめられても、見た目は確かめにくい）。</li>
+  </ol>
+  <details class="quiz"><summary><span class="qtag">確かめ</span>LLM が作った画面で、ロボットが記録より速く着いてしまう。まず何を疑う？</summary>
+    <div class="ans">時刻の単位（秒と分）と、補間に使う時刻です。移動は <code>t</code> から <code>until</code> まで、と記録に書いてあるので、ページが自分で速さを決めていないかを見ます。</div></details>
+</section>
+
+<!-- ================================================================ glossary -->
+<section class="ch" id="gloss">
+  <h2>用語集</h2>
+  <dl class="gloss">
+    <dt>シミュレーション</dt><dd>本物を動かす代わりに、計算で「もし〜なら」を試すこと。</dd>
+    <dt>離散イベントシミュレーション</dt><dd>出来事（イベント）がとびとびの時刻に起きるとみなし、出来事から出来事へ時計を進めるやり方。SimPy はこれ。</dd>
+    <dt>環境（Environment, env）</dt><dd>時計と予定表を持つもの。<code>simpy.Environment()</code> で作る。</dd>
+    <dt>env.now</dt><dd>今のシミュレーションの時刻。単位は書く人が決める。</dd>
+    <dt>env.run() / run(until=t)</dt><dd>予定表を時刻の順に処理して時計を進める。until を付けると時刻 t で止まる（t ちょうどの出来事はやらずに残し、次の run で処理する）。</dd>
+    <dt>イベント（event）</dt><dd>まだ起きていない出来事。起きると、それを待っていたプロセスが動き出す。一度しか起きない。</dd>
+    <dt>timeout</dt><dd>「時間 t たったら自動で起きる」event。待つ時間を表す。</dd>
+    <dt>succeed()</dt><dd>event を「起きた」にする合図。値を渡せる。</dd>
+    <dt>any_of / all_of</dt><dd>いくつかの event のどれか / 全部が起きるまで待つ。</dd>
+    <dt>ジェネレーター関数</dt><dd>中に yield がある関数。呼ぶと中身は動かず、ジェネレーターを返す。</dd>
+    <dt>ジェネレーター</dt><dd>途中で止まって、あとで続きから動ける関数のようなもの。</dd>
+    <dt>yield</dt><dd>ここで止まり、右の値を外に渡す。SimPy では「この event が起きるまで待つ」の意味になる。左に書いた変数には、起こされたときの値が入る。</dd>
+    <dt>next()</dt><dd>ジェネレーターを次の yield まで進める Python の関数。SimPy では環境が代わりに呼ぶ。</dd>
+    <dt>StopIteration</dt><dd>ジェネレーターが最後まで進み、もう続きがないという知らせ。</dd>
+    <dt>yield from</dt><dd>別のジェネレーターを、自分の中で最後まで進める書き方。手順を関数に分けるのに使う。</dd>
+    <dt>ログ（記録）</dt><dd>出来事が起きるたびに [時刻, 誰が, 何をした] をためたもの。あとで再生して見られる。</dd>
+    <dt>JSON</dt><dd>リストなどのデータを、貼り付けやすい文字の形にしたもの。<code>json.dumps</code> で作る。</dd>
+    <dt>一歩（step）</dt><dd>環境が予定表から出来事を 1 つ取り出して処理すること。このページの再生画面は一歩ずつ進む。</dd>
+    <dt>three.js</dt><dd>ブラウザーで 3D を描く JavaScript の道具。</dd>
+    <dt>補間</dt><dd>記録と記録の間を、決まりに従って埋めること。この本では、移動の間を道に沿って一定の速さで動かす。</dd>
+    <dt>LLM</dt><dd>文章やコードを書く AI（Claude など）。コードを書く手伝いに使い、数は実行して出たものを使う。</dd>
+    <dt>プロセス（process）</dt><dd><code>env.process(g)</code> で環境に預けたジェネレーター。ロボット 1 台などを表す。</dd>
+    <dt>Resource</dt><dd>数に限りがあるもの。request で並び、release で返す。<code>capacity</code> は同時に使える数。</dd>
+    <dt>Store</dt><dd>物を置く棚。put で置き、get で取る。空なら get が待つ。</dd>
+    <dt>Container</dt><dd>量を入れる器（電池の kWh など）。<code>level</code> が今の量。</dd>
+    <dt>soc（state of charge）</dt><dd>電池の残りの割合。charge-sim では 0〜1。</dd>
+    <dt>low_soc / release_soc</dt><dd>soc の線引き。low_soc 未満なら必ず充電する。継ぎ足し中に注文が来たとき、release_soc 以上なら充電をやめて仕事に戻る。</dd>
+    <dt>空いたら継ぎ足し（opportunity）</dt><dd>仕事がない合間に少しずつ充電するルール。</dd>
+    <dt>req.cancel()</dt><dd>順番が来る前に、Resource の列を抜ける。</dd>
+    <dt>with … as</dt><dd>Python の書き方。字下げした部分を抜けると後片付けをする。Resource では「返す」。</dd>
+    <dt>P90（90 パーセンタイル）</dt><dd>小さい順に並べて 9 割の位置の値。「10 件に 9 件はこれ以内」。</dd>
+    <dt>乱数・seed</dt><dd>乱数はでたらめに見える数。seed はその出発点で、同じ seed なら同じ列になる。</dd>
+    <dt>expovariate</dt><dd>「平均 ○ おき、間隔はばらばら」の間隔を作る乱数。お客がばらばらに来る様子に使う。</dd>
+    <dt>試行（繰り返し）</dt><dd>seed を変えて何回も（何日分も）動かすこと。結果のばらつきを見る。</dd>
+    <dt>同じ seed で比べる（共通乱数）</dt><dd>案を比べるとき、どの案にも同じ乱数の列を使うこと。差が案の違いだけになる。</dd>
+  </dl>
+</section>
+
+<p class="note" style="margin-top:3rem">例のコードと出力: リポジトリの <code>guide/</code>（<code>python guide/build.py --check</code> で、全部の例を実行し直して、このページの出力と一致するか確かめられます）。</p>
+</div>
+<script>
+(() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  const fmt = t => (Math.round(t * 1000) / 1000).toString();
+
+  // [[時刻, 誰が, 何をした], ...] の記録も、tracer.py の記録（{"steps": [...]}) も、同じ形の steps にそろえる
+  function toSteps(data) {
+    if (Array.isArray(data)) {
+      if (!data.every(r => Array.isArray(r) && r.length >= 3 && typeof r[0] === "number")) throw new Error("[時刻, 誰が, 何をした] のリストではありません");
+      const last = {}, order = [];
+      const steps = [{t: data.length ? Math.min(0, data[0][0]) : 0, text: "", procs: [], res: []}];
+      for (const [t, who, what] of data) {
+        const w = String(who);
+        if (!(w in last)) order.push(w);
+        last[w] = String(what);
+        steps.push({t, text: `時刻 ${fmt(t)}: ${w} ${what}\n`, procs: order.map(n => [n, n === w ? "act" : "note", last[n]]), res: []});
+      }
+      return steps;
+    }
+    if (data && Array.isArray(data.steps) && data.steps.length) return data.steps;
+    throw new Error("形がちがいます");
+  }
+
+  function niceStep(span, n) {
+    const raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw)));
+    for (const m of [1, 2, 5, 10]) if (m * p >= raw) return m * p;
+    return 10 * p;
+  }
+
+  function mount(host, data, caption) {
+    const steps = toSteps(data);
+    const names = [];
+    for (const s of steps) for (const p of s.procs) if (!names.includes(p[0])) names.push(p[0]);
+    const tmin = Math.min(...steps.map(s => s.t)), tmax = Math.max(...steps.map(s => s.t), tmin + 1);
+    const stateOf = (s, n) => (s.procs.find(p => p[0] === n) || [n, "none", ""]);
+    let cur = 0;
+    // 貼り付けた記録では、直前の主役が act → note に戻るだけの変化は数えない
+    const moved = (p, q) => p[2] !== q[2] || q[1] === "act" || (p[1] !== q[1] && q[1] !== "note");
+    const changedNames = (a, b) => names.filter(n => moved(stateOf(a, n), stateOf(b, n)));
+    const list = v => v.length ? v.join("・") : "なし";
+    const resFields = r => r.kind === "resource" ? {"使用中": list(r.users), "列": list(r.queue)}
+      : r.kind === "store" ? {"中身": r.items.length ? r.items.join("・") : "空"} : {"量": fmt(r.level)};
+    const resDiff = (a, b) => (b.res || []).map((r, i) => {
+      const old = (a.res || [])[i], q = resFields(r), p = old ? resFields(old) : {};
+      return {name: r.name, keys: Object.keys(q).filter(k => p[k] !== q[k]), q};
+    });
+
+    function preview() {
+      if (cur === steps.length - 1) return "次: なし（最後まで再生した）";
+      const a = steps[cur], b = steps[cur + 1];
+      let what = b.text.split("\n").filter(Boolean).map(l => l.replace(/^時刻 [\d.]+: /, "").trim());
+      if (!what.length) what = changedNames(a, b).map(n => `${n}: ${stateOf(b, n)[2]}`)
+        .concat(resDiff(a, b).flatMap(d => d.keys.map(k => `${d.name} の${k}: ${d.q[k]}`)));
+      const more = what.length > 2 ? ` ほか ${what.length - 2} 件` : "";
+      const clock = b.t !== a.t ? `時計 ${fmt(a.t)} → ${fmt(b.t)}` : `時計は ${fmt(a.t)} のまま`;
+      return `次: ${clock}、${what.length ? what.slice(0, 2).join("、") + more : "見た目は変わらない"}`;
+    }
+
+    host.innerHTML = `
+      <div class="p-cap">${esc(caption || "")}</div>
+      <div class="p-ctl">
+        <button type="button" data-a="first">最初から</button>
+        <button type="button" data-a="back">◀ 戻る</button>
+        <button type="button" class="go" data-a="next">一歩進む ▶</button>
+        <button type="button" class="p-play" data-a="play">再生</button>
+        <span class="p-count" aria-live="polite"></span>
+      </div>
+      <div class="p-next"></div>
+      <input type="range" min="0" max="${steps.length - 1}" value="0" aria-label="何歩目か">
+      <div class="p-svg"></div>
+      <div class="p-what"></div>
+      <div class="p-grid">
+        <div class="p-box"><h4>プロセスの状態</h4><div class="p-procs"></div></div>
+        <div class="p-box"><h4>待ち行列・置き場</h4><div class="p-res"></div></div>
+      </div>
+      <div class="p-outh">ここまでの出力（行を押すと、その一歩に飛ぶ）</div>
+      <div class="p-out" role="group" aria-label="ここまでの出力"></div>`;
+    const $ = sel => host.querySelector(sel);
+    const range = $("input");
+
+    function drawSvg() {
+      const box = $(".p-svg");
+      const W = Math.max(300, box.clientWidth || 600);
+      const labelW = Math.min(110, Math.round(W * 0.26)), right = 18, top = 26;
+      const laneH = names.length > 8 ? 18 : 30;
+      const H = top + laneH * Math.max(names.length, 1) + 30;
+      const x = t => labelW + (W - labelW - right) * (t - tmin) / (tmax - tmin);
+      const s = steps[cur];
+      const hit = cur ? changedNames(steps[cur - 1], s) : [];
+      let g = "";
+      names.forEach((n, i) => {
+        const y = top + i * laneH, cy = y + laneH / 2;
+        if (hit.includes(n)) g += `<rect class="p-band" x="0" y="${y + 1}" width="${W}" height="${laneH - 2}" rx="3"/>`;
+        g += `<text class="small" x="4" y="${cy + 4}">${esc(n.length > 9 ? n.slice(0, 9) + "…" : n)}</text>`;
+        g += `<line class="lane" x1="${labelW}" x2="${W - right}" y1="${cy}" y2="${cy}"/>`;
+        const hh = laneH - 10;
+        for (let k = 0; k < cur; k++) {
+          const [, kind] = stateOf(steps[k], n), a = x(steps[k].t), b = x(steps[k + 1].t);
+          if ((kind === "busy" || kind === "wait") && b > a) g += `<rect class="seg-${kind}" x="${a}" y="${cy - hh / 2}" width="${b - a}" height="${hh}" rx="2"/>`;
+        }
+        const [, kn, txt] = stateOf(s, n), m = /（([\d.]+) まで）/.exec(txt || "");
+        if (kn === "busy" && m) { const e = Math.min(x(+m[1]), W - right); if (e > x(s.t)) g += `<rect class="p-future" x="${x(s.t)}" y="${cy - hh / 2}" width="${e - x(s.t)}" height="${hh}" rx="2"/>`; }
+        for (let k = 1; k <= cur; k++) {
+          const a = stateOf(steps[k - 1], n), b = stateOf(steps[k], n);
+          if (moved(a, b)) g += `<circle class="p-dot${k === cur ? " now" : ""}" cx="${x(steps[k].t)}" cy="${cy}" r="${k === cur ? 5 : 3}"/>`;
+        }
+      });
+      const ay = top + laneH * Math.max(names.length, 1) + 4, st = niceStep(tmax - tmin, Math.max(3, Math.floor((W - labelW) / 70)));
+      g += `<line class="axis" x1="${labelW}" x2="${W - right}" y1="${ay}" y2="${ay}"/>`;
+      for (let t = Math.ceil(tmin / st) * st; t <= tmax + 1e-9; t += st)
+        g += `<line class="axis" x1="${x(t)}" x2="${x(t)}" y1="${ay}" y2="${ay + 4}"/><text class="small muted" x="${x(t)}" y="${ay + 17}" text-anchor="middle">${fmt(t)}</text>`;
+      if (cur > 0 && s.t > steps[cur - 1].t) {
+        const a = x(steps[cur - 1].t), b = x(s.t), h = Math.min(18, (b - a) / 3 + 6);
+        g += `<path class="arc" d="M${a},${top - 4} Q${(a + b) / 2},${top - 4 - h} ${b},${top - 4}" marker-end="url(#ah)"/>`;
+      }
+      g += `<line class="p-clock" x1="${x(s.t)}" x2="${x(s.t)}" y1="${top - 4}" y2="${ay}"/>`;
+      const lx = Math.min(Math.max(x(s.t), labelW + 30), W - right - 30);
+      g += `<text class="small acc2" x="${lx}" y="12" text-anchor="middle">時計 ${fmt(s.t)}</text>`;
+      box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="時計 ${fmt(s.t)} までの各プロセスの動き">${g}</svg>`;
+    }
+
+    function resHtml(r, keys) {
+      const cls = k => keys.includes(k) ? "p-row hit" : "p-row";
+      const mark = k => keys.includes(k) ? "<span class='p-mark'>変化</span>" : "";
+      if (r.kind === "resource") {
+        const free = Math.max(0, r.cap - r.users.length);
+        return `<div class="p-row"><b>${esc(r.name)}</b><span class="note">Resource（${r.cap} 台）</span></div>
+          <div class="${cls("使用中")}">使用中 ${r.users.map(u => `<span class="chip busy">${esc(u)}</span>`).join(" ")}${"<span class='chip free'>空き</span>".repeat(free)}${mark("使用中")}</div>
+          <div class="${cls("列")}">列 ${r.queue.length ? r.queue.map(u => `<span class="chip wait">${esc(u)}</span>`).join(" ") : "<span class='note'>なし</span>"}${mark("列")}</div>`;
+      }
+      if (r.kind === "store") return `<div class="p-row"><b>${esc(r.name)}</b><span class="note">Store</span></div>
+          <div class="${cls("中身")}">中身 ${r.items.length ? r.items.map(u => `<span class="chip item">${esc(u)}</span>`).join(" ") : "<span class='note'>空</span>"}${mark("中身")}</div>`;
+      return `<div class="${cls("量")}"><b>${esc(r.name)}</b><span class="note">Container</span><span>${fmt(r.level)} / ${fmt(r.cap)}</span>${mark("量")}</div>
+          <div class="meter"><i style="width:${100 * r.level / r.cap}%"></i></div>`;
+    }
+
+    function changes() {
+      if (cur === 0) return "<span class='note'>始まる前。「一歩進む」で、環境が予定表から出来事を 1 つ処理します。</span>";
+      const a = steps[cur - 1], b = steps[cur], li = [];
+      if (b.t !== a.t) li.push(`<span class="chg">時計 ${fmt(a.t)} → ${fmt(b.t)}</span>（次の出来事まで飛んだ）`);
+      for (const n of changedNames(a, b)) {
+        const p = stateOf(a, n), q = stateOf(b, n);
+        li.push(`${esc(n)}: ${p[2] && p[2] !== q[2] ? esc(p[2]) + " → " : ""}${esc(q[2])}`);
+      }
+      (b.res || []).forEach((r, i) => { if (JSON.stringify(r) !== JSON.stringify((a.res || [])[i])) li.push(`${esc(r.name)} の中身が変わった`); });
+      if (!li.length) li.push("見えるところは変わらない（中の予定だけが動いた）");
+      return `この一歩で変わったこと<ul>${li.map(l => `<li>${l}</li>`).join("")}</ul>`;
+    }
+
+    function render() {
+      const s = steps[cur];
+      range.value = cur;
+      $(".p-count").textContent = `一歩 ${cur} / ${steps.length - 1}・時計 ${fmt(s.t)}`;
+      host.querySelector('[data-a="first"]').disabled = host.querySelector('[data-a="back"]').disabled = cur === 0;
+      host.querySelector('[data-a="next"]').disabled = cur === steps.length - 1;
+      $(".p-next").textContent = preview();
+      drawSvg();
+      $(".p-what").innerHTML = changes();
+      const hit = cur ? changedNames(steps[cur - 1], s) : [];
+      const diff = cur ? resDiff(steps[cur - 1], s) : [];
+      const procs = $(".p-procs");
+      procs.innerHTML = names.map(n => { const [, k, t] = stateOf(s, n), on = hit.includes(n); return `<div class="p-row${on ? " hit" : ""}"><b>${esc(n)}</b>${t ? `<span class="chip ${k}">${esc(t)}</span>` : "<span class='note'>—</span>"}${on ? "<span class='p-mark'>変化</span>" : ""}</div>`; }).join("");
+      const first = procs.querySelector(".hit");  // 行が多い例: 表の中だけを送る（ページは動かさない）
+      if (first) procs.scrollTop += first.getBoundingClientRect().top - procs.getBoundingClientRect().top - 4;
+      $(".p-res").innerHTML = (s.res && s.res.length) ? s.res.map((r, i) => resHtml(r, diff[i] ? diff[i].keys : [])).join("") : "<span class='note'>この例にはない</span>";
+      const out = $(".p-out");
+      out.innerHTML = steps.slice(0, cur + 1).flatMap((x, k) => x.text.split("\n").filter(l => l !== "")
+        .map(l => `<button type="button" class="p-line${k === cur ? " now" : ""}" data-k="${k}" title="一歩 ${k} に飛ぶ">${esc(l)}</button>`)).join("")
+        || "<span class='note'>（まだ何も出ていない）</span>";
+      out.scrollTop = out.scrollHeight;
+    }
+
+    // 再生: 一定の間隔で一歩ずつ進める。ほかの操作をしたら止める
+    let timer = 0;
+    function setPlaying(on) {
+      clearInterval(timer);
+      timer = on ? setInterval(() => {
+        cur = Math.min(steps.length - 1, cur + 1);
+        if (cur === steps.length - 1) setPlaying(false);
+        render();
+      }, 700) : 0;
+      $('[data-a="play"]').textContent = on ? "一時停止" : "再生";
+      $(".p-count").setAttribute("aria-live", on ? "off" : "polite");  // 再生中は毎歩を読み上げない
+    }
+
+    host.addEventListener("click", e => {
+      const line = e.target.closest("button[data-k]");
+      if (line) {  // ログの行: その行が出た一歩へ。描き直したあとも同じ行に焦点を残す
+        setPlaying(false);
+        const same = [...host.querySelectorAll(`button[data-k="${line.dataset.k}"]`)].indexOf(line);
+        cur = +line.dataset.k;
+        render();
+        host.querySelectorAll(`button[data-k="${cur}"]`)[same].focus({preventScroll: true});
+        return;
+      }
+      const a = e.target.closest("button[data-a]");
+      if (!a) return;
+      if (a.dataset.a === "play") {
+        if (timer) { setPlaying(false); return; }
+        if (cur === steps.length - 1) { cur = 0; render(); }  // 最後まで見たあとは、最初から
+        setPlaying(true);
+        return;
+      }
+      setPlaying(false);
+      cur = a.dataset.a === "first" ? 0 : a.dataset.a === "back" ? Math.max(0, cur - 1) : Math.min(steps.length - 1, cur + 1);
+      render();
+    });
+    range.addEventListener("input", () => { setPlaying(false); cur = +range.value; render(); });
+    let w = 0;
+    new ResizeObserver(() => { const nw = $(".p-svg").clientWidth; if (nw !== w) { w = nw; drawSvg(); } }).observe($(".p-svg"));
+    render();
+  }
+
+  document.querySelectorAll(".player").forEach(host => {
+    const data = JSON.parse(host.querySelector("script").textContent);
+    mount(host, data, host.dataset.caption);
+  });
+
+  const go = document.getElementById("mine-go");
+  if (go) go.addEventListener("click", () => {
+    const msg = document.getElementById("mine-msg"), out = document.getElementById("mine-out");
+    try {
+      const data = JSON.parse(document.getElementById("mine-in").value);
+      out.innerHTML = "<div class='player'></div>";
+      mount(out.firstChild, data, "一歩ずつ再生（貼り付けた記録）");
+      msg.textContent = "";
+    } catch (e) {
+      out.innerHTML = "";
+      msg.textContent = "読めませんでした: " + e.message;
+    }
+  });
+})();
+</script>
+<script>
+/*[[corejs]]*/
+// 3D 再生（12 章）。記録を読んで描くだけ。位置と状態は Replay3DCore（上）で決める。
+(() => {
+  const THREE_URL = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+  // すり替え対策（SRI）。版を変えるときは、この値も cdnjs の公開値に差し替える。
+  const THREE_SRI = "sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==";
+  const JP = {idle: "待機", to_pickup: "受け取りへ", pickup: "受け取り中", to_dropoff: "届けに行く", dropoff: "渡し中",
+    to_charge: "充電へ", charge_wait: "充電待ち", charging: "充電中", empty: "電池切れ"};
+  const group = s => ["to_pickup", "pickup", "to_dropoff", "dropoff"].includes(s) ? "busy" : ["to_charge", "charge_wait", "charging"].includes(s) ? "chg" : "idle";
+  const clock = t => { const s = Math.floor(t), h = 10 + Math.floor(s / 3600); return `${h}:${String(Math.floor(s % 3600 / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  let loading = null;
+  const loadThree = () => loading || (loading = new Promise((ok, ng) => {
+    if (window.THREE) return ok(window.THREE);
+    const sc = document.createElement("script");
+    sc.integrity = THREE_SRI; sc.crossOrigin = "anonymous";
+    sc.src = THREE_URL; sc.onload = () => window.THREE ? ok(window.THREE) : ng(); sc.onerror = ng;
+    document.head.appendChild(sc);
+  }));
+  const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || "#888";
+
+  function mount(box) {
+    const rec = JSON.parse(box.querySelector("script").textContent);
+    const C = Replay3DCore, who = rec.robots.map(r => r.who);
+    const times = [...new Set(rec.events.map(e => e.t))];
+    box.insertAdjacentHTML("beforeend", `
+      <div class="r-title">3D 再生（${esc(box.dataset.src)}）</div>
+      <div class="r-cap">記録した charge-sim の${clock(rec.start).slice(0, -3)}〜${clock(rec.end).slice(0, -3)}（${rec.plan}・seed ${rec.seed}）</div>
+      <div class="r-view"><div class="r-clock" aria-live="off"></div><div class="r-msg">3D は、ここまで来たら読み込みます。</div></div>
+      <div class="r-ctl">
+        <button type="button" class="go" data-a="play">再生</button>
+        <button type="button" data-a="prev" aria-label="前の出来事へ">◀ 前</button>
+        <button type="button" data-a="next" aria-label="次の出来事へ">次 ▶</button>
+        <button type="button" data-a="mode" aria-pressed="false">一歩ずつ</button>
+        <button type="button" data-a="speed">60 倍</button>
+        <button type="button" data-a="view">真上から</button>
+      </div>
+      <input type="range" min="${rec.start}" max="${rec.end}" step="1" value="${rec.start}" aria-label="時刻">
+      <div class="r-grid">
+        <div class="p-box"><h4>ロボット（状態・電池）</h4><div class="r-bots"></div></div>
+        <div class="p-box"><h4>この時刻までの出来事</h4><div class="r-log"></div></div>
+      </div>`);
+    const $ = q => box.querySelector(q);
+    const view = $(".r-view"), msg = $(".r-msg"), clk = $(".r-clock"), range = $("input"), bots = $(".r-bots"), logEl = $(".r-log");
+    const btn = a => box.querySelector(`[data-a="${a}"]`);
+    let t = rec.start, smooth = true, speed = 60, playing = false, last = 0, g = null, top = false;
+    const SPEEDS = [30, 60, 120, 300];
+
+    const describe = e => e.what === "order" ? `注文 ${e.job}（${e.place} → ${e.to}）`
+      : e.what === "done" ? `注文 ${e.job} 完了` : e.what === "move" ? `${e.who} 移動（${clock(e.until)} まで）`
+      : `${e.who} ${JP[e.what] || e.what}${e.job != null ? `（注文 ${e.job}）` : ""}`;
+
+    function panel() {
+      const shown = smooth ? t : C.lastEventTime(rec, t);
+      clk.textContent = clock(shown);
+      range.value = t;
+      bots.innerHTML = who.map(w => {
+        const p = C.poseAt(rec, w, t, smooth), col = g ? g.col[group(p.state)] : tok("--muted");
+        return `<div class="r-row"><b><i class="sw" style="background:${col}"></i>${esc(w.replace("ロボ", ""))}</b><span>${JP[p.state] || p.state}</span><span class="soc">${Math.round(p.soc * 100)}%</span></div>`;
+      }).join("");
+      const past = rec.events.filter(e => e.t <= shown).slice(-6).reverse();
+      const wait = C.waitingAt(rec, shown).length;
+      logEl.innerHTML = `<div><span>待ち</span>運ぶ前の注文 ${wait} 件</div>` +
+        (past.map(e => `<div><span>${clock(e.t)}</span>${esc(describe(e))}</div>`).join("") || "<div>（まだなし）</div>");
+    }
+
+    function draw() { panel(); if (g) g.render(); }
+
+    function setT(v) { t = Math.min(Math.max(v, rec.start), rec.end); draw(); }
+
+    function tick(now) {
+      if (!playing) return;
+      const dt = last ? Math.min((now - last) / 1000, .1) : 0; last = now;
+      if (smooth) setT(t + dt * speed);
+      else { if ((tick.acc = (tick.acc || 0) + dt * speed) >= 1) { setT(C.nextEventTime(rec, t)); tick.acc = 0; } }
+      if (t >= rec.end) stop(); else requestAnimationFrame(tick);
+    }
+    function play() { if (t >= rec.end) t = rec.start; playing = true; last = 0; btn("play").textContent = "一時停止"; requestAnimationFrame(tick); }
+    function stop() { playing = false; btn("play").textContent = "再生"; }
+
+    box.addEventListener("click", ev => {
+      const a = ev.target.closest("button")?.dataset.a;
+      if (!a) return;
+      if (a === "play") playing ? stop() : play();
+      if (a === "next") { stop(); setT(C.nextEventTime(rec, t)); }
+      if (a === "prev") { stop(); const cur = smooth ? t : C.lastEventTime(rec, t), p = times.filter(x => x < cur - 1e-9); setT(p.length ? p[p.length - 1] : rec.start); }
+      if (a === "mode") { smooth = !smooth; btn("mode").setAttribute("aria-pressed", String(!smooth)); draw(); }
+      if (a === "speed") { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; btn("speed").textContent = `${speed} 倍`; }
+      if (a === "view") { top = !top; btn("view").textContent = top ? "斜めから" : "真上から"; if (g) { g.aim(); g.render(); } }
+    });
+    range.addEventListener("input", () => { stop(); setT(+range.value); });
+    panel();
+
+    // three.js は画面が近づいてから読む（重さを抑える）
+    const io = new IntersectionObserver(es => {
+      if (!es.some(e => e.isIntersecting)) return;
+      io.disconnect();
+      msg.textContent = "3D を読み込んでいます…";
+      loadThree().then(T => {
+        try { g = scene(T); msg.hidden = true; draw(); }
+        catch (e) { msg.textContent = "この端末では 3D を表示できませんでした（WebGL が使えない）。下の一覧と時刻のつまみは使えます。"; }
+      }, () => { msg.textContent = "three.js を読み込めませんでした。下の一覧と時刻のつまみは使えます。"; });
+    }, {rootMargin: "300px"});
+    io.observe(box);
+
+    function scene(T) {
+      const W = rec.floor.size.w, H = rec.floor.size.h, cx = W / 2, cz = H / 2;
+      const r = new T.WebGLRenderer({antialias: true, powerPreference: "low-power"});
+      r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      view.prepend(r.domElement);
+      r.domElement.setAttribute("role", "img");
+      r.domElement.setAttribute("aria-label", "お店の床とロボットの 3D 表示");
+      const sc = new T.Scene(), cam = new T.PerspectiveCamera(40, 1.5, 10, 2000);
+      sc.add(new T.HemisphereLight(0xffffff, 0x444444, .9));
+      const sun = new T.DirectionalLight(0xffffff, .5); sun.position.set(-100, 300, 200); sc.add(sun);
+      const mats = [], mat = (n, o = {}) => { const m = new T.MeshLambertMaterial(o); m.userData.tok = n; mats.push(m); return m; };
+      const at = (x, y) => [x - cx, y - cz];
+      // 床
+      const base = new T.Mesh(new T.BoxGeometry(W + 10, 2, H + 10), mat("--bg")); base.position.y = -1; sc.add(base);
+      const labels = [], names = [];
+      const label = (text, x, y, z, size) => {
+        const c = document.createElement("canvas"), ctx = c.getContext("2d"), fs = 48;
+        ctx.font = `700 ${fs}px sans-serif`; c.width = Math.ceil(ctx.measureText(text).width) + 16; c.height = fs + 16;
+        ctx.font = `700 ${fs}px sans-serif`; ctx.fillStyle = "#fff"; ctx.textBaseline = "middle"; ctx.fillText(text, 8, c.height / 2);
+        const m = new T.SpriteMaterial({map: new T.CanvasTexture(c), depthTest: false, transparent: true});
+        m.userData.tok = "--fg"; mats.push(m);
+        const s = new T.Sprite(m); s.position.set(x, y, z); sc.add(s); labels.push([s, size * c.width / c.height, size]); return s;
+      };
+      for (const a of rec.floor.areas) {
+        const [x, z] = at(a.x + a.w / 2, a.y + a.h / 2);
+        const m = new T.Mesh(new T.BoxGeometry(a.w, 1.5, a.h), mat(a.kind === "dock" ? "--accent2-soft" : "--wait-fill"));
+        m.position.set(x, .75, z); sc.add(m);
+        if (a.name) names.push({a, x, z, s: label(a.name, x, 4, z + a.h / 2 + 5, 9), size: labels[labels.length - 1]});
+      }
+      const xy = Object.fromEntries(rec.floor.nodes.map(n => [n.id, [n.x, n.y]]));
+      const pts = [];
+      for (const [a, b] of rec.floor.paths) { const p = at(...xy[a]), q = at(...xy[b]); pts.push(new T.Vector3(p[0], 1.8, p[1]), new T.Vector3(q[0], 1.8, q[1])); }
+      const lineMat = new T.LineBasicMaterial(); lineMat.userData.tok = "--muted"; mats.push(lineMat);
+      sc.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(pts), lineMat));
+      for (const [node, n] of Object.entries(rec.chargers)) {
+        if (!n) continue;
+        const [x, z] = at(...xy[node]);
+        for (let i = 0; i < n; i++) { const c = new T.Mesh(new T.BoxGeometry(10, 10, 6), mat("--accent2")); c.position.set(x + i * 12, 5, z + 12); sc.add(c); }
+      }
+      // ロボット
+      const col = {}, groupMat = {busy: mat("--accent"), chg: mat("--accent2"), idle: mat("--wait")};
+      const body = new T.CylinderGeometry(6, 7, 8, 20), head = new T.BoxGeometry(5, 3, 5);
+      const robots = who.map(w => {
+        const o = new T.Group(), m = new T.Mesh(body, groupMat.idle); m.position.y = 4; o.add(m);
+        const h = new T.Mesh(head, mat("--surface")); h.position.y = 9.5; o.add(h);
+        o.add(label(w.replace("ロボ", ""), 0, 20, 0, 10));
+        sc.add(o); return {w, o, m};
+      });
+      // 待っている注文（受け取り場所に小さな箱）
+      const orderGeo = new T.BoxGeometry(4, 4, 4), orderMat = mat("--accent2"), orders = [];
+      function paint() {
+        for (const m of mats) m.color.set(tok(m.userData.tok));
+        for (const k in groupMat) col[k] = tok(groupMat[k].userData.tok);
+        sc.background = new T.Color(tok("--surface"));
+      }
+      // ロボットがいる場所と回数（記録の全体を 5 秒ごとに調べる）
+      const spots = new Map();
+      for (let u = rec.start; u <= rec.end; u += 5) for (const w of who) {
+        const [x, z] = at(...C.poseAt(rec, w, u, true).xy), key = `${Math.round(x / 3)},${Math.round(z / 3)}`;
+        if (!spots.has(key)) spots.set(key, {x, z, n: 0});
+        spots.get(key).n++;
+      }
+      // 場所の名前を置き直す。画面の上で、ロボット（体と番号）とほかの名前を避け、元の場所に近い所を選ぶ
+      function place(vw, vh, k) {
+        const f = vh / (2 * Math.tan(cam.fov * Math.PI / 360));
+        const screen = (x, y, z) => {
+          const v = new T.Vector3(x, y, z), depth = -v.clone().applyMatrix4(cam.matrixWorldInverse).z;
+          v.project(cam); return [(v.x + 1) / 2 * vw, (1 - v.y) / 2 * vh, f / depth];
+        };
+        const rect = (x, y, z, hw, hh) => { const [px, py, u] = screen(x, y, z); return [px - hw * u, py - hh * u, px + hw * u, py + hh * u]; };
+        const hit = (p, q) => p[0] < q[2] + 2 && q[0] < p[2] + 2 && p[1] < q[3] + 2 && q[1] < p[3] + 2;
+        const bots = [...spots.values()].map(p => ({n: p.n, body: rect(p.x, 6, p.z, 7, 6), num: rect(p.x, 21.5, p.z, 3 * k, 4 * k)}));
+        const used = [[0, 0, clk.offsetLeft + clk.offsetWidth, clk.offsetTop + clk.offsetHeight]];   // 左上の時計
+        for (const {a, x, z, s, size: [, w, h]} of names) {
+          let best = null;
+          // ロボットを避けきれない名前は、少し小さくして場所を探す
+          for (const m of [1, .85, .75]) for (let dx = -a.w / 2 - 30; dx <= a.w / 2 + 30; dx += 4) for (let dz = -a.h / 2 - 26; dz <= a.h / 2 + 26; dz += 4) {
+            const q = rect(x + dx, 4, z + dz, (w - h / 4) * k * m / 2, h * .75 * k * m / 2);   // 文字の入る四角（余白を除く）
+            if (q[0] < 0 || q[1] < 0 || q[2] > vw || q[3] > vh || used.some(p => hit(p, q))) continue;
+            let cost = Math.hypot(dx, dz - a.h / 2 - 5) + (1 - m) * 100;
+            for (const b of bots) if (hit(q, b.body) || hit(q, b.num)) cost += 20 * b.n;
+            if (!best || cost < best.cost) best = {cost, dx, dz, q, m};
+          }
+          if (best) { s.position.set(x + best.dx, 4, z + best.dz); s.scale.set(w * k * best.m, h * k * best.m, 1); used.push(best.q); }
+        }
+      }
+      // 床の全体がちょうど入る距離と、上下の中央になるずれを求める
+      function aim() {
+        const vw = view.clientWidth, vh = Math.max(view.clientHeight, 1), k = Math.min(Math.max(760 / vw, 1), 2.3);
+        for (const [s, w, h] of labels) s.scale.set(w * k, h * k, 1);   // 狭い画面では文字を大きく
+        const dir = new T.Vector3(...(top ? [0, 420, 1] : vw < 480 ? [0, 340, 210] : [0, 260, 300]));   // 狭い画面は上寄りから見て、縦を広く使う
+        cam.fov = 40; cam.aspect = vw / vh; cam.clearViewOffset();
+        let d = 1, lo = 0, hi = 0;
+        for (let n = 0; n < 6; n++) {
+          cam.position.copy(dir).multiplyScalar(d); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+          let wide = 0; lo = 9; hi = -9;
+          // 床の 4 すみと、奥のロボットの番号の高さ
+          for (const x of [-W / 2 - 5, W / 2 + 5]) for (const [y, z] of [[0, -H / 2 - 5], [0, H / 2 + 5], [26, -H / 2]]) {
+            const p = new T.Vector3(x, y, z).project(cam);
+            wide = Math.max(wide, Math.abs(p.x)); lo = Math.min(lo, p.y); hi = Math.max(hi, p.y);
+          }
+          d *= Math.max(wide, (hi - lo) / 2) / .99;
+        }
+        cam.setViewOffset(vw, vh, 0, -(lo + hi) / 4 * vh, vw, vh);
+        cam.updateMatrixWorld();
+        place(vw, vh, k);
+      }
+      function render() {
+        for (const b of robots) {
+          const p = C.poseAt(rec, b.w, t, smooth), [x, z] = at(...p.xy);
+          b.o.position.set(x, 1.5, z); b.m.material = groupMat[group(p.state)];
+        }
+        const wait = C.waitingAt(rec, smooth ? t : C.lastEventTime(rec, t)), stack = {};
+        while (orders.length < wait.length) { const o = new T.Mesh(orderGeo, orderMat); sc.add(o); orders.push(o); }
+        orders.forEach((o, i) => {
+          o.visible = i < wait.length; if (!o.visible) return;
+          const k = wait[i].place, n = stack[k] = (stack[k] || 0) + 1, [x, z] = at(...wait[i].xy);
+          o.position.set(x - 14, 2 + n * 5, z - 10);
+        });
+        r.render(sc, cam);
+      }
+      function size() { r.setSize(view.clientWidth, view.clientHeight, false); aim(); render(); }
+      new ResizeObserver(size).observe(view);
+      const mq = matchMedia("(prefers-color-scheme: dark)");
+      const repaint = () => { paint(); render(); panel(); };
+      mq.addEventListener?.("change", repaint);
+      new MutationObserver(repaint).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+      paint(); size();
+      return {render, aim, col};
+    }
+  }
+  document.querySelectorAll(".r3d").forEach(mount);
+
+  // 目次へ戻るボタンは、目次が画面の外にあるときだけ出す
+  const toToc = document.querySelector(".to-toc");
+  new IntersectionObserver(es => { toToc.hidden = es[es.length - 1].isIntersecting; }).observe(document.getElementById("toc"));
+
+  // 頼み方のコピー
+  document.querySelectorAll("button.copy").forEach(b => b.addEventListener("click", () => {
+    const el = document.getElementById(b.dataset.copy), done = ok => { b.textContent = ok ? "コピーした" : "選んだので ⌘C / Ctrl+C"; setTimeout(() => b.textContent = "コピー", 2000); };
+    const pick = () => { const s = getSelection(), rg = document.createRange(); rg.selectNodeContents(el); s.removeAllRanges(); s.addRange(rg); done(false); };
+    try { navigator.clipboard.writeText(el.textContent).then(() => done(true), pick); } catch (e) { pick(); }
+  }));
+})();
+</script>

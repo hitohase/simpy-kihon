@@ -1,0 +1,5 @@
+robot(env) の正体: generator
+process に渡さずに run した。時計は 0
+時刻 0: 出発
+時刻 3: 到着
+process に渡して run した。時計は 3
