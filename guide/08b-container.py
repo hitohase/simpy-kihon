@@ -5,7 +5,7 @@ def robot(env, battery):
         yield env.timeout(2)
         yield battery.get(3)            # 3 kWh 使う
         print(f"時刻 {env.now}: 走った。残り {battery.level} kWh")
-    yield battery.put(10 - battery.level)   # 満タンまで足す
+    yield battery.put(battery.capacity - battery.level)   # 満タンまで足す
     print(f"時刻 {env.now}: 充電した。残り {battery.level} kWh")
 
 env = simpy.Environment()
