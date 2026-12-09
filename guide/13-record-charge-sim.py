@@ -43,7 +43,7 @@ for i in range(sc["robot"]["count"]):
     xy = mv[-1]["path"][-1] if mv else floor.xy(homes[i % len(homes)])
     robots.append({"who": who(i), "state": st["what"], "soc": st["soc"], "job": st["job"], "xy": xy,
                    "move": mv[-1] if mv and mv[-1]["until"] > START else None})
-taken = {e["job"] for e in events if e["t"] < START and e["what"] == "to_pickup"}
+taken = {e["job"] for e in events if e["t"] < START and e["what"] == "pickup"}   # 受け取り済み
 waiting = [e for e in events if e["t"] < START and e["what"] == "order" and e["job"] not in taken]
 inside = [e for e in events if START <= e["t"] < END]
 rec = {"unit": "秒（10:00 開店 = 0）", "start": START, "end": END, "seed": SEED,
@@ -87,7 +87,7 @@ else:
         kinds[k] = kinds.get(k, 0) + 1
     print(f"seed {SEED}・{rec['plan']}。1 日の仕事 {metrics['jobs']} 件、待ち P90 {metrics['wait_p90_min']} 分")
     print("切り出し: 12:00〜13:00 の出来事", len(inside), "件", kinds)
-    print("12:00 に待っている注文:", len(waiting), "件")
+    print("12:00 に受け取り前の注文:", len(waiting), "件")
     print("確かめ用の位置（なめらかに補間）:")
     for t in (START + 600, START + 1800, START + 3000):
         for r in robots:

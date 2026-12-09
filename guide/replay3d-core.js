@@ -41,13 +41,14 @@ const Replay3DCore = (() => {
   function poseAt(rec, who, t, smooth = true) {
     return smoothPose(rec, who, smooth ? t : lastEventTime(rec, t));
   }
-  // 待っている注文（Store の中身）: 注文が来て、まだどのロボットも取りに向かっていないもの
+  // 受け取り前の注文: 注文が来て、まだどのロボットも受け取っていない（pickup になっていない）もの。
+  // 取りに向かっている間（to_pickup）は残る
   function waitingAt(rec, t) {
     const taken = new Set(), list = [...rec.waiting];
     for (const e of rec.events) {
       if (e.t > t) break;
       if (e.what === "order") list.push(e);
-      if (e.what === "to_pickup" && e.job != null) taken.add(e.job);
+      if (e.what === "pickup" && e.job != null) taken.add(e.job);
     }
     return list.filter(o => !taken.has(o.job));
   }
