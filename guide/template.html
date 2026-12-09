@@ -7,18 +7,18 @@
 /* 一段組みの教科書。章ごとに「考え方 → 図 → 例 → 出力 → 確かめ」。時計の帯（タイムライン）が主役。 */
 :root {
   --bg: #f5f7f9; --surface: #ffffff; --fg: #1c2430; --muted: #5a6574; --line: #d3dae3;
-  --accent: #1c6a86; --on-accent: #ffffff; --accent2: #b8621f; --accent2-soft: #f6e6d8;
+  --accent: #1c6a86; --on-accent: #ffffff; --accent2: #b8621f; --accent2-soft: #f6e6d8; --order: #7b4bb3;
   --wait: #7d8999; --wait-fill: #e7ecf1; --code-bg: #eef2f6; --bar1: #b8621f; --bar2: #1478a6; --out-bg: #e8f1ec; --out-fg: #1d3b2a;
   --f-body: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
   --f-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #11161c; --surface: #18202a; --fg: #e2e8ef; --muted: #9ba7b5; --line: #2c3643;
-  --accent: #5cb2d2; --on-accent: #0b1218; --accent2: #e6a066; --accent2-soft: #3a2a1d;
+  --accent: #5cb2d2; --on-accent: #0b1218; --accent2: #e6a066; --accent2-soft: #3a2a1d; --order: #b896ec;
   --wait: #7f8c9c; --wait-fill: #1f2833; --code-bg: #1a222c; --bar1: #c4762f; --bar2: #2b93c0; --out-bg: #15241b; --out-fg: #cfe8d8; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #11161c; --surface: #18202a; --fg: #e2e8ef; --muted: #9ba7b5; --line: #2c3643;
-  --accent: #5cb2d2; --on-accent: #0b1218; --accent2: #e6a066; --accent2-soft: #3a2a1d;
+  --accent: #5cb2d2; --on-accent: #0b1218; --accent2: #e6a066; --accent2-soft: #3a2a1d; --order: #b896ec;
   --wait: #7f8c9c; --wait-fill: #1f2833; --code-bg: #1a222c; --bar1: #c4762f; --bar2: #2b93c0; --out-bg: #15241b; --out-fg: #cfe8d8; color-scheme: dark }
 
 body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 16px; line-height: 1.85; }
@@ -127,6 +127,7 @@ dl.gloss dd { margin: 0; min-width: 0; }
 .chip.item { background: var(--accent2-soft); color: var(--fg); border: 1px solid var(--accent2); }
 .chip.free { background: transparent; color: var(--muted); border: 1px dashed var(--line); }
 .player .chg { color: var(--accent2); font-weight: 700; }
+.ord { color: var(--order); font-weight: 700; }
 .player .meter { height: 10px; background: var(--wait-fill); border-radius: 5px; overflow: hidden; margin-top: .2rem; }
 .player .meter i { display: block; height: 100%; background: var(--accent); }
 .player .p-out { margin: .5rem 0 0; background: var(--out-bg); color: var(--out-fg); border-radius: 4px; padding: .45rem .6rem; font-family: var(--f-code); font-size: .82rem; line-height: 1.6; max-height: 10rem; overflow: auto; white-space: pre-wrap; }
@@ -175,7 +176,8 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
 .r3d .p-box h4 { margin: 0 0 .25rem; font-size: .78rem; color: var(--muted); font-weight: 700; letter-spacing: .04em; }
 .r3d .r-row { display: grid; grid-template-columns: 3.2rem 1fr 3.2rem; gap: .5rem; align-items: center; padding: .1rem 0; }
 .r3d .r-row b { display: flex; align-items: center; gap: .3rem; }
-.r3d .r-row .sw { width: .8rem; height: .8rem; border-radius: 50%; flex: none; }
+.r3d .sw { width: .8rem; height: .8rem; border-radius: 50%; flex: none; }
+.r3d .sw.box { display: inline-block; border-radius: 2px; margin-right: .3rem; vertical-align: -1px; }
 .r3d .r-row .soc { font-family: var(--f-code); font-size: .8rem; text-align: right; }
 .r3d .r-log { font-size: .82rem; line-height: 1.6; max-height: 9.5rem; overflow-y: auto; }
 .r3d .r-log div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -725,9 +727,9 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
   <p>記録を作るコードは約 90 行あり、この本で説明していない書き方も出てきます。この章で大事なのは記録の形と補間なので、<b>コードは読まなくても先に進めます</b>。</p>
   <details class="quiz code-more"><summary>13-record-charge-sim.py のコードを見る</summary>[[code:13-record-charge-sim]]</details>
   [[out:13-record-charge-sim]]
-  <p class="note"><b>再生で見る所:</b> ロボットの色が変わる所と、受け取り場所の小さな箱が増えたり減ったりする所。</p>
+  <p class="note"><b>再生で見る所:</b> ロボットの色が変わる所と、受け取り場所の紫の小さな箱が増えたり減ったりする所。箱は、ロボットが着いて受け取ったときに消えます。</p>
   [[three:13-record-charge-sim]]
-  <p class="note">お店とロボットは charge-sim のサンプルで、架空です。床の四角は場所（厨房・客席など）、細い線は通れる道、<span class="chg">橙の台</span>は充電器、受け取り場所に積まれる小さな箱は、まだ誰も取りに向かっていない注文です。ロボットの色は状態を表します（下の一覧と同じ）。画面の時刻や電池の % は、記録の値をそのまま出しています。</p>
+  <p class="note">お店とロボットは charge-sim のサンプルで、架空です。床の四角は場所（厨房・客席など）、細い線は通れる道、<span class="chg">橙の台</span>は充電器、受け取り場所に積まれる<span class="ord">紫の小さな箱</span>は、まだロボットが受け取っていない注文です（取りに向かっている間も残り、受け取った時に消えます）。ロボットの色は状態を表します（下の一覧と同じ）。画面の時刻や電池の % は、記録の値をそのまま出しています。</p>
   <details class="quiz"><summary><span class="qtag">確かめ</span>3D の画面で 12:30 にしたとき、ロボ3 は洗い場（右下）にいる？ 上の出力と比べてみよう。</summary>
     <div class="ans">いるはずです。出力の <code>12:30 ロボ3 (320.0, 215.0) dropoff</code> は、洗い場の座標で下ろしている所です（下げ場は右上の別の場所です）。<code>python build.py --check</code> は、ページと同じ JavaScript（replay3d-core.js）を node で動かして 3 つの時刻の位置を計算し、この出力と 1 行ずつ同じかを確かめています。</div></details>
 </section>
@@ -801,7 +803,7 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
   <h3>できた画面を確かめる</h3>
   <ol>
     <li><b>位置が記録と合うか</b>: いくつかの時刻での位置を Python で計算しておき、ページの「時刻 → 位置」の関数の答えと比べます。この本では <code>check3d.js</code> がページと同じ関数を node で動かし、<code>build.py --check</code> が 13-record-charge-sim.py の出力と比べています。</li>
-    <li><b>数がそのままか</b>: 画面の時刻・電池の %・待っている注文の数を、記録と見比べます。12:00 と 13:00 の端も見ます。</li>
+    <li><b>数がそのままか</b>: 画面の時刻・電池の %・受け取り前の注文の数を、記録と見比べます。12:00 と 13:00 の端も見ます。</li>
     <li><b>ページが計算していないか</b>: コードの中に <code>Math.random</code> や、記録にない速さ・時間の数字がないかを探します。</li>
     <li><b>見た目</b>: スマホの幅と、暗い画面（ダークモード）で崩れないかを、人がブラウザーで見ます。</li>
   </ol>
@@ -1174,7 +1176,7 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
       }).join("");
       const past = rec.events.filter(e => e.t <= shown).slice(-6).reverse();
       const wait = C.waitingAt(rec, shown).length;
-      logEl.innerHTML = `<div><span>待ち</span>運ぶ前の注文 ${wait} 件</div>` +
+      logEl.innerHTML = `<div><span>待ち</span><i class="sw box" style="background:${tok("--order")}"></i>受け取り前の注文 ${wait} 件</div>` +
         (past.map(e => `<div><span>${clock(e.t)}</span>${esc(describe(e))}</div>`).join("") || "<div>（まだなし）</div>");
     }
 
@@ -1265,8 +1267,8 @@ details.code-more summary { font-weight: 400; color: var(--accent); }
         o.add(label(w.replace("ロボ", ""), 0, 20, 0, 10));
         sc.add(o); return {w, o, m};
       });
-      // 待っている注文（受け取り場所に小さな箱）
-      const orderGeo = new T.BoxGeometry(4, 4, 4), orderMat = mat("--accent2"), orders = [];
+      // 受け取り前の注文（受け取り場所に小さな箱。色はロボットの状態の色と分ける）
+      const orderGeo = new T.BoxGeometry(4, 4, 4), orderMat = mat("--order"), orders = [];
       function paint() {
         for (const m of mats) m.color.set(tok(m.userData.tok));
         for (const k in groupMat) col[k] = tok(groupMat[k].userData.tok);
